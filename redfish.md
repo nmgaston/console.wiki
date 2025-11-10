@@ -55,7 +55,7 @@ The Redfish API follows a hierarchical resource model organized around well-defi
 
 ### 🎯 Redfish in the DMT Context
 
-The **DMT** offers Redfish as a standards-compliant management interface to provide unified access to Intel Active Management Technology (AMT) enabled devices. This integration of Redfish standards into existing DMT architecture offers several advantages:
+The **DMT** offers Redfish as a standards-compliant management interface by translating the Redfish API to WS-MAN API's (where applicable) to provide unified access to Intel Active Management Technology (AMT) enabled devices. This integration of Redfish standards into existing DMT architecture offers several advantages:
 
 1. **Standardized Device Management** - Common API interface for all managed devices and simplified client integration for third-party tools
 2. **Enterprise Integration** - Integration with existing enterprise management tools, support for bulk operations across multiple devices, standardized reporting and monitoring capabilities
@@ -137,7 +137,7 @@ Authorization: Bearer {jwt-token}
 ```bash
 # Get same device via Redfish API
 GET /redfish/v1/Systems/{device-uuid}
-Authorization: Bearer {jwt-token} # TBD: Authorization header support
+Authorization: Basic {base64(<username:password>)}
 ```
 
 Both endpoints provide access to the same AMT device, but with different data representations:
@@ -193,12 +193,12 @@ The DMT Console implements **Clean Architecture principles** to ensure modularit
 
 ### 🏗️ Plugin Architecture Design
 
-The Redfish implementation follows a **modular plugin pattern** that provides:
+The Redfish implementation is built as a **separate module** that works alongside the main DMT system:
 
-1. **🔌 Loose Coupling**: Redfish plugin operates independently while consuming shared services
-2. **🔄 Hot-swappable Components**: Enable/disable Redfish support without affecting core DMT functionality
-3. **📦 Future Modularity**: Facilitates potential extraction to separate repository while maintaining interface contracts
-4. **🛡️ Dependency Isolation**: Clear boundaries between Redfish-specific and core DMT /components
+1. **🔌 Independent Operation**: Redfish works on its own while using DMT's shared services (like logging and authentication)
+2. **🔄 Easy to Turn On/Off**: You can enable or disable Redfish features without breaking other DMT functions
+3. **📦 Flexible Design**: The Redfish module can be moved to its own project later if needed
+4. **🛡️ Clean Separation**: Redfish code is kept separate from core DMT code to avoid conflicts
 
 ### 🎯 Clean Architecture Integration
 
@@ -247,7 +247,7 @@ flowchart RL
     class RF_SIDE redfishContainer
 ```
 
-#### **DMT Infrastructure (Shared Services)**
+#### **DMT Console (Shared Services)**
 
 - **Configuration Management**: YAML-based configuration with environment variable overrides
 - **Authentication & Authorization**: JWT-based session management and RBAC
