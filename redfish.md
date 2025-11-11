@@ -24,13 +24,13 @@
 
 ## 📖 Introduction
 
-The Redfish API is a modern, RESTful interface designed for out-of-band management of servers and data center infrastructure. Developed by the Distributed Management Task Force (DMTF), Redfish provides a standardized approach to hardware management that addresses the limitations of legacy protocols.
+DMTF’s Redfish® is a standard designed to deliver simple, secure management for converged, hybrid IT and the Software Defined Data Center (SDDC). Both human-readable and machine-capable, Redfish leverages common Internet and web services standards to expose information directly to the modern tool chain.
 
 ### ⭐ Key Characteristics of Redfish
 
 1. RESTful Architecture - Uses standard HTTP/HTTPS methods (GET, POST, PATCH, DELETE)
 1. Standardized Data Models - Common schema for representing hardware components with consistent naming conventions across vendors and well-defined resource relationships.
-1. Security-First Design - Built-in authentication and authorization mechanisms, HTTPS/TLS encryption for all communications, Role-based access control (RBAC) and Event-driven security notifications
+1. Security-First Design - Built-in authentication and authorization mechanisms, HTTPS/TLS encryption for all communications, Role-based access control (RBAC), and Event-driven security notifications
 
 ### 🔗 Redfish API Structure
 
