@@ -387,323 +387,144 @@ The unified JWT approach maintains strong security with minimal complexity:
 
 ---
 
-## Redfish HTTP Basic Authentication Implementation
+## Redfish HTTP Basic Authentication Design
 
-The DMT Console Redfish plugin implements **HTTP Basic Authentication** as specified in [RFC 7617](https://tools.ietf.org/html/rfc7617) and DMTF Redfish Specification DSP0266 §13.3.
+The DMT Console Redfish plugin implements **HTTP Basic Authentication** per [RFC 7617](https://tools.ietf.org/html/rfc7617) and DMTF Redfish Specification DSP0266 §13.3.
 
-### Overview
+### 1. Authentication Support Advertisement
 
-This implementation provides:
+**Design Approach**: Redfish Basic Authentication is advertised through the OpenAPI specification using standard security schemes.
 
-- **DMTF Specification Compliance**: Full compliance with Redfish authentication requirements
-- **Security**: Constant-time credential comparison to prevent timing attacks
-- **Selective Protection**: Public endpoints remain accessible, protected endpoints require authentication
-- **Standalone Mode**: Uses `standaloneUsername` and `standalonePassword` from configuration
-
-### How It Works
-
-#### 1. OpenAPI Specification Configuration
-
-The authentication configuration is embedded in the Redfish OpenAPI specification using a Python script:
-
-**Location**: `/redfish/openapi/infra/add-basic-auth.py`
-
-**Script Features**:
-
-- Adds `BasicAuth` security scheme to OpenAPI components
-- Marks public endpoints (`/redfish/v1/`, `/redfish/v1/$metadata`) with `security: [{}]`
-- Marks protected endpoints with `security: [{"BasicAuth": []}]`
-- Regenerates Go server code with authentication requirements
-
-**Usage**:
-
-```bash
-cd /path/to/console/redfish/openapi/infra
-python3 add-basic-auth.py
-```
-
-Or use the Makefile target:
-
-```bash
-cd /path/to/console/redfish/openapi
-make rf-auth
-```
-
-This script:
-
-1. Updates `redfish-openapi.yaml` with BasicAuth security scheme
-2. Configures public vs protected endpoints
-3. Runs `make rf-generate` to regenerate Go code
-
-#### 2. Authentication Middleware
-
-**Location**: `/redfish/plugin.go`
-
-The Redfish plugin implements two key functions:
-
-##### BasicAuthValidator
-
-Validates HTTP Basic Authentication credentials with security best practices:
-
-```go
-func BasicAuthValidator(expectedUsername, expectedPassword string) gin.HandlerFunc
-```
-
-**Features**:
-
-- Extracts `Authorization: Basic <credentials>` header
-- Base64 decodes credentials
-- Splits username and password
-- Uses `crypto/subtle.ConstantTimeCompare()` to prevent timing attacks
-- Returns 401 Unauthorized with Redfish-compliant error response on failure
-
-**Security Implementation**:
-
-```go
-// Constant-time comparison to prevent timing attacks
-usernameMatch := subtle.ConstantTimeCompare([]byte(username), []byte(expectedUsername)) == 1
-passwordMatch := subtle.ConstantTimeCompare([]byte(password), []byte(expectedPassword)) == 1
-
-if usernameMatch && passwordMatch {
-    c.Next()
-} else {
-    redfishhandler.UnauthorizedError(c)
-    c.Abort()
-}
-```
-
-##### AuthMiddleware
-
-Routes requests to appropriate authentication based on endpoint:
-
-```go
-func AuthMiddleware(basicAuth gin.HandlerFunc, publicEndpoints map[string]bool) gin.HandlerFunc
-```
-
-**Routing Logic**:
-
-- **Public endpoints** (in `publicEndpoints` map): No authentication required
-- **Protected `/redfish/v1/*` endpoints**: Requires Basic Authentication
-- **Non-Redfish endpoints**: No authentication (allows other plugins to handle their own auth)
-
-**Public Endpoints Map**:
-
-```go
-publicEndpoints := map[string]bool{
-    "/redfish/v1/":          true,
-    "/redfish/v1/$metadata": true,
-}
-```
-
-#### 3. Plugin Registration
-
-The authentication is registered in the Redfish plugin's `RegisterRoutes` method:
-
-```go
-func (p *Plugin) RegisterRoutes(ctx *plugin.Context, _, _ *gin.RouterGroup) error {
-    if p.config.AuthRequired {
-        // Get standalone credentials from config
-        username := config.GetStandaloneUsername()
-        password := config.GetStandalonePassword()
-
-        // Create Basic Auth middleware
-        basicAuthMiddleware := BasicAuthValidator(username, password)
-
-        // Define public endpoints
-        publicEndpoints := map[string]bool{
-            "/redfish/v1/":          true,
-            "/redfish/v1/$metadata": true,
-        }
-
-        // Register handlers with authentication middleware
-        redfishgenerated.RegisterHandlersWithOptions(ctx.Router, p.server, 
-            redfishgenerated.GinServerOptions{
-                Middlewares: []redfishgenerated.MiddlewareFunc{
-                    func(c *gin.Context) {
-                        AuthMiddleware(basicAuthMiddleware, publicEndpoints)(c)
-                    },
-                },
-            })
-    }
-}
-```
-
-### Configuration
-
-The Redfish plugin uses standalone mode credentials from the DMT configuration:
-
-**config.yml**:
+**Security Scheme Definition**:
 
 ```yaml
-standalone:
-  username: "<username>"
-  password: "<password>"
+BasicAuth:
+  type: http
+  scheme: basic
+  description: HTTP Basic Authentication for Redfish API
+```
 
+**Endpoint-Level Security**:
+
+- **Public Endpoints**: Service root (`/redfish/v1/`) and metadata (`/redfish/v1/$metadata`) - No authentication required (DMTF compliance)
+- **Protected Endpoints**: All other `/redfish/v1/*` resources - Basic Auth required
+
+**Design Rationale**: This approach ensures DMTF Redfish specification compliance where the service root must be publicly accessible for service discovery.
+
+### 2. OpenAPI Specification Updates and Workflow
+
+**Workflow Architecture**:
+
+```mermaid
+graph LR
+    A[Redfish OpenAPI<br/>Schemas] --> B[Schema Merge<br/>Process]
+    B --> C[Security<br/>Injection]
+    C --> D[Code<br/>Generation]
+    D --> E[Auth-Ready<br/>Server]
+```
+
+**Workflow Steps**:
+
+1. **Schema Consolidation**: Multiple Redfish OpenAPI YAML files are merged into a unified specification
+2. **Security Enhancement**: BasicAuth security scheme is injected into the OpenAPI specification
+   - Adds BasicAuth definition to security schemes
+   - Applies security requirements to protected endpoints
+   - Marks public endpoints with no authentication
+3. **Code Generation**: Authentication-aware server code is generated from the enhanced specification
+
+**Build Automation**: The workflow is automated through build system integration
+
+### 3. Middleware Integration Points
+
+**Integration Architecture**:
+
+```mermaid
+graph TD
+    A[DMT Console<br/>Plugin System] --> B[Redfish Plugin<br/>Initialization]
+    B --> C[Middleware<br/>Registration]
+    
+    C --> D{Endpoint<br/>Classification}
+    D -->|Public| E[Direct Access<br/>No Auth]
+    D -->|Protected| F[BasicAuth<br/>Middleware]
+    
+    F --> G{Validation}
+    G -->|Valid| H[Process Request]
+    G -->|Invalid| I[401 Unauthorized]
+```
+
+**Integration Approach**:
+
+- **Plugin-Level Integration**: Authentication middleware is registered at the Redfish plugin level, not globally
+- **Route-Specific Application**: Middleware is selectively applied based on endpoint classification
+- **Isolation Principle**: Redfish authentication remains independent from other DMT Console services
+
+**Key Design Benefit**: This ensures Redfish endpoints use Basic Authentication while other services can use different authentication mechanisms (e.g., JWT) without cross-contamination.
+
+### 4. Configuration Structure
+
+**Configuration Design**:
+
+```yaml
+# Redfish Basic Authentication Credentials
+standalone:
+  username: "username"
+  password: "password"
+
+# Redfish Plugin Settings
 redfish:
   enabled: true
   auth_required: true
+  base_url: "/redfish/v1"
 ```
 
-**Environment Variables**:
+**Configuration Features**:
 
-```bash
-STANDALONE_USERNAME=<username>
-STANDALONE_PASSWORD=<password>
-REDFISH_ENABLED=true
-REDFISH_AUTH_REQUIRED=true
+- **Environment Variable Support**: All settings can be overridden via environment variables
+- **Mode Flexibility**:
+  - Development: `auth_required: false` (authentication disabled)
+  - Production: `auth_required: true` (authentication enforced)
+- **Plugin Scope**: Configuration is isolated to the Redfish plugin
+- **Runtime Loading**: Credentials are loaded at plugin initialization
+
+### 5. Authentication Sequence Flow
+
+**Complete Authentication Flow**:
+
+```mermaid
+sequenceDiagram
+    participant Client as Redfish Client
+    participant Auth as Auth Middleware
+    participant Service as Redfish Service
+
+    Note over Client,Service: Scenario 1: Public Endpoint Access
+    Client->>Auth: GET /redfish/v1/<br/>(no credentials)
+    Auth->>Auth: Check endpoint classification
+    Note over Auth: Public endpoint detected
+    Auth->>Service: Forward request
+    Service-->>Client: 200 OK<br/>Service Root JSON
+
+    Note over Client,Service: Scenario 2: Protected Endpoint - Valid Credentials
+    Client->>Auth: GET /redfish/v1/Systems<br/>(Authorization: Basic <credentials>)
+    Auth->>Auth: Check endpoint classification
+    Note over Auth: Protected endpoint
+    Auth->>Auth: Extract & validate credentials<br/>(constant-time comparison)
+    Note over Auth: Credentials valid
+    Auth->>Service: Forward request
+    Service-->>Client: 200 OK<br/>Systems Collection JSON
+
+    Note over Client,Service: Scenario 3: Protected Endpoint - Invalid Credentials
+    Client->>Auth: GET /redfish/v1/Systems<br/>(Authorization: Basic <invalid>)
+    Auth->>Auth: Check endpoint classification
+    Note over Auth: Protected endpoint
+    Auth->>Auth: Extract & validate credentials
+    Note over Auth: Credentials invalid
+    Auth-->>Client: 401 Unauthorized<br/>DMTF Error Format
 ```
 
-### Usage Examples
 
-#### Testing Public Endpoints (No Authentication)
+**Flow Characteristics**:
 
-```bash
-# Service Root - Public endpoint
-curl http://localhost:8181/redfish/v1/
-
-# Metadata - Public endpoint
-curl http://localhost:8181/redfish/v1/\$metadata
-```
-
-**Expected Response**: 200 OK with Redfish service root JSON
-
-#### Testing Protected Endpoints (Requires Authentication)
-
-```bash
-# Without authentication - Returns 401
-curl http://localhost:8181/redfish/v1/Systems
-
-# With Basic Authentication - Returns 200
-curl -u <username>:<password> http://localhost:8181/redfish/v1/Systems
-
-# Using Authorization header
-curl -H "Authorization: Basic c3RhbmRhbG9uZTpHQHBwbTB5bQ==" \
-     http://localhost:8181/redfish/v1/Systems
-```
-
-**401 Unauthorized Response** (Redfish-compliant error format):
-
-```json
-{
-  "error": {
-    "@Message.ExtendedInfo": [
-      {
-        "MessageId": "Base.1.0.GeneralError",
-        "Message": "A general error has occurred. See ExtendedInfo for more information.",
-        "Severity": "Critical"
-      }
-    ],
-    "code": "Base.1.0.GeneralError",
-    "message": "Unauthorized"
-  }
-}
-```
-
-#### Using curl with Basic Auth
-
-```bash
-# Method 1: -u flag (recommended)
-curl -u username:password http://localhost:8181/redfish/v1/Systems
-
-# Method 2: Manual Authorization header
-AUTH=$(echo -n "username:password" | base64)
-curl -H "Authorization: Basic $AUTH" http://localhost:8181/redfish/v1/Systems
-
-```
-
-### Testing and Validation
-
-The authentication implementation includes comprehensive unit tests:
-
-**Location**: `/redfish/plugin_test.go`
-
-**Test Coverage**: 100%
-
-#### BasicAuthValidator Tests
-
-```go
-func TestBasicAuthValidator(t *testing.T)
-```
-
-Tests cover:
-
-- ✅ Valid credentials → 200 OK
-- ✅ Invalid credentials → 401 Unauthorized
-- ✅ Missing Authorization header → 401 Unauthorized
-- ✅ Invalid auth format (Bearer instead of Basic) → 401 Unauthorized
-- ✅ Invalid base64 encoding → 401 Unauthorized
-- ✅ Missing colon separator in credentials → 401 Unauthorized
-
-#### AuthMiddleware Tests
-
-```go
-func TestAuthMiddleware(t *testing.T)
-```
-
-Tests cover:
-
-- ✅ Public endpoint (`/redfish/v1/`) → No authentication required
-- ✅ Protected endpoint (`/redfish/v1/Systems`) → Authentication required
-- ✅ Non-Redfish endpoint → No authentication applied
-
-**Running Tests**:
-
-```bash
-cd /path/to/console
-go test ./redfish -v -cover
-
-or
-
-# Run tests with detailed coverage report
-go test ./redfish -v -coverprofile=coverage.out
-go tool cover -func=coverage.out | grep -E "(BasicAuthValidator|AuthMiddleware)"
-
-# Expected output:
-# === RUN   TestBasicAuthValidator
-# === RUN   TestAuthMiddleware
-# PASS
-# coverage: 100.0% of statements
-```
-
-### Troubleshooting
-
-#### Issue: 401 Unauthorized on all endpoints
-
-**Possible causes**:
-
-- Incorrect credentials in configuration
-- Credentials not matching base64-encoded Authorization header
-- Missing `STANDALONE_USERNAME` or `STANDALONE_PASSWORD` environment variables
-
-**Solution**:
-
-```bash
-# Check configuration
-cat config.yml | grep -A 2 standalone
-
-# Verify credentials
-echo -n "username:password" | base64
-# Should match the credentials in Authorization: Basic <value>
-```
-
-### Development Workflow
-
-#### Adding New Protected Endpoints
-
-1. Add endpoint to OpenAPI specification
-2. Ensure endpoint has `security: [{"BasicAuth": []}]`
-3. Regenerate code: `make rf-generate`
-4. No code changes needed - middleware handles automatically
-
-#### Adding New Public Endpoints
-
-1. Add endpoint to OpenAPI specification with `security: [{}]`
-2. Add endpoint to `publicEndpoints` map in `plugin.go`:
-
-```go
-publicEndpoints := map[string]bool{
-    "/redfish/v1/":             true,
-    "/redfish/v1/$metadata":    true,
-    "/redfish/v1/your-new-endpoint": true,
-}
-```
+- **Public Endpoint Handling**: Service root and metadata are immediately accessible without authentication
+- **Protected Endpoint Handling**: All other endpoints require valid Basic Auth credentials
+- **Security Validation**: Constant-time comparison prevents timing attacks
+- **DMTF Compliance**: Error responses follow Redfish specification format
