@@ -135,11 +135,11 @@ The property mapping tables use the following status indicators:
 | Name | ✅ Can be supported | CIM_ComputerSystem.Name | devices.GetByID() |
 | Description | ✅ Can be supported | CIM_ComputerSystem.Description | devices.GetByID() |
 | SystemType | ✅ Can be supported | Static: "Physical" | N/A (Static) |
-| AssetTag | ⚠️ AMT Limitation | CIM_ComputerSystem.AssetTag | devices.GetByID() |
+| AssetTag | ✅ Can be supported | CIM_ComputerSystem.AssetTag | devices.GetByID() |
 | Manufacturer | ✅ Can be supported | CIM_ComputerSystem.Manufacturer | devices.GetByID() |
 | Model | ✅ Can be supported | CIM_ComputerSystem.Model | devices.GetByID() |
 | SerialNumber | ✅ Can be supported | CIM_ComputerSystem.SerialNumber | devices.GetByID() |
-| PartNumber | ⚠️ AMT Limitation | CIM_ComputerSystem.PartNumber | devices.GetByID() |
+| PartNumber | ✅ Can be supported | CIM_ComputerSystem.PartNumber | devices.GetByID() |
 | UUID | ✅ Can be supported | CIM_ComputerSystem.UUID | devices.GetByID() |
 | HostName | ✅ Can be supported | CIM_ComputerSystem.DNSHostName | devices.GetByID() |
 | PowerState | ✅ Can be supported | CIM_AssociatedPowerManagementService.PowerState | devices.GetPowerState() |
@@ -158,10 +158,10 @@ The property mapping tables use the following status indicators:
 | Boot.BootSourceOverrideEnabled | ✅ Can be supported | AMT_BootSettingData.BootSourceOverrideEnabled | devices.GetByID() |
 | Boot.BootSourceOverrideTarget | ✅ Can be supported | AMT_BootSettingData.BootSourceOverrideTarget | devices.GetByID() |
 | Boot.BootSourceOverrideMode | ✅ Can be supported | AMT_BootSettingData.BootSourceOverrideMode | devices.GetByID() |
-| Boot.UefiTargetBootSourceOverride | ⚠️ AMT Limitation | AMT_BootSettingData.UefiTargetBootSourceOverride | devices.GetByID() |
+| Boot.UefiTargetBootSourceOverride | ✅ Can be supported | AMT_BootSettingData.UefiTargetBootSourceOverride | devices.GetByID() |
 | Boot.BootOptions | ✅ Can be supported | Collection reference to CIM_BootSourceSetting | devices.GetBootOptions() |
 | Boot.BootOrder | ✅ Can be supported | CIM_BootConfigSetting.BootOrder | devices.GetBootOrder() |
-| Boot.BootNext | ⚠️ AMT Limitation | CIM_BootConfigSetting.BootNext | devices.GetBootOrder() |
+| Boot.BootNext | ✅ Can be supported | CIM_BootConfigSetting.BootNext | devices.GetBootOrder() |
 | BootProgress.LastBootTimeSeconds | ❌ Not applicable | N/A (Boot progress not available in AMT) | N/A |
 | BootProgress.LastState | ❌ Not applicable | N/A (Boot progress not available in AMT) | N/A |
 | BootProgress.LastStateTime | ❌ Not applicable | N/A (Boot progress not available in AMT) | N/A |
@@ -208,15 +208,15 @@ The property mapping tables use the following status indicators:
 | PowerRestorePolicy | ⚠️ AMT Limitation | N/A (Power restore policy may be limited) | N/A |
 | Processors | ✅ Can be supported | Collection reference to CIM_Processor | devices.GetProcessors() |
 | Redundancy | ❌ Not applicable | N/A (Redundancy configurations not supported) | N/A |
-| SKU | ⚠️ AMT Limitation | CIM_ComputerSystem.ElementName | devices.GetByID() |
+| SKU | ✅ Can be supported | CIM_ComputerSystem.ElementName | devices.GetByID() |
 | SecureBoot.SecureBootCurrentBoot | ⚠️ AMT Limitation | N/A (Secure boot information may be limited) | N/A |
 | SecureBoot.SecureBootEnable | ⚠️ AMT Limitation | N/A (Secure boot information may be limited) | N/A |
-| SerialConsole.ConnectTypesSupported | ⚠️ AMT Limitation | N/A (Serial console configuration may be limited) | N/A |
-| SerialConsole.MaxConcurrentSessions | ⚠️ AMT Limitation | N/A (Serial console configuration may be limited) | N/A |
-| SerialConsole.ServiceEnabled | ⚠️ AMT Limitation | N/A (Serial console configuration may be limited) | N/A |
+| SerialConsole.ConnectTypesSupported | ✅ Supported | AMT_RedirectionService.EnabledState | SOL connection type determined from redirection service state |
+| SerialConsole.MaxConcurrentSessions | ✅ Supported | Static value: 1 | AMT SOL architecture supports single session only |
+| SerialConsole.ServiceEnabled | ✅ Supported | AMT_RedirectionService.EnabledState | SOL service enabled state (values 32770/32771 indicate SOL enabled) |
 | SimpleStorage | ✅ Can be supported | Collection reference to CIM_MediaAccessDevice | devices.GetSimpleStorage() |
 | Storage | ✅ Can be supported | Collection reference to storage subsystems | devices.GetStorage() |
-| SubModel | ⚠️ AMT Limitation | CIM_ComputerSystem.OtherIdentifyingInfo | devices.GetByID() |
+| SubModel | ✅ Can be supported | CIM_ComputerSystem.OtherIdentifyingInfo | devices.GetByID() |
 | TrustedModules | ⚠️ AMT Limitation | N/A (TPM module information may be limited) | N/A |
 | USBControllers | ❌ Not applicable | N/A (USB controller details not available) | N/A |
 | VirtualMedia | ✅ Can be supported | AMT virtual media service reference | devices.GetVirtualMedia() |
@@ -745,11 +745,7 @@ The following properties have limited support due to Intel AMT capabilities or W
 
 | Property | CIM Object | AMT Limitation Reason |
 |:---------|:-----------|:---------------------|
-| AssetTag | CIM_ComputerSystem.AssetTag | Field may be empty or not populated by OEM BIOS |
-| PartNumber | CIM_ComputerSystem.PartNumber | Field may be empty or inconsistently populated |
 | MemorySummary.MemoryMirroring | N/A | Not exposed through standard AMT CIM classes |
-| Boot.UefiTargetBootSourceOverride | AMT_BootSettingData.UefiTargetBootSourceOverride | UEFI paths depend on host OS boot manager |
-| Boot.BootNext | CIM_BootConfigSetting.BootNext | Limited AMT support - may only support persistent override |
 | HostWatchdogTimer.* | N/A | AMT_WatchdogService availability varies by AMT version |
 | IdlePowerSaver.* | N/A | Platform-specific power management not standardized |
 | IndicatorLED | N/A | Hardware-specific CIM classes not consistently available |
@@ -763,10 +759,7 @@ The following properties have limited support due to Intel AMT capabilities or W
 | PowerOffDelaySeconds | N/A | Platform-specific feature in CIM_PowerManagementService |
 | PowerOnDelaySeconds | N/A | Requires vendor-specific extensions |
 | PowerRestorePolicy | N/A | Managed by BIOS settings not accessible via AMT |
-| SKU | CIM_ComputerSystem.ElementName | May contain generic name rather than specific SKU |
 | /SecureBoot.* | N/A | UEFI CIM profile implementation varies by platform |
-| SerialConsole.* | N/A | Serial-over-LAN service may be disabled/unsupported |
-| SubModel | CIM_ComputerSystem.OtherIdentifyingInfo | Array may be empty or contain non-standardized data |
 | TrustedModules | N/A | CIM_TPM classes not consistently available |
 
 ### Properties Not Applicable for AMT
