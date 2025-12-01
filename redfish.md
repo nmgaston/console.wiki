@@ -99,10 +99,12 @@ sequenceDiagram
     Note over Client,AMT2: Generic Redfish API Operations (after onboarding)
 
     Client->>DMT: Redfish API Request
-    DMT->>DMT: Authenticate and authorize request
+    alt End-points other than ServiceRoot, Metadata
+      DMT->>DMT: Authenticate (HTTP Basic Auth)
+    end
     DMT->>DMT: Parse Redfish resource path
 
-    alt Device-specific resources (Systems, Chassis, Managers)
+    alt Device-specific resources (Systems)
         DMT->>DMT: Identify target devices
         DMT->>AMT1: Retrieve device data (WS-MAN Requests)
         DMT->>AMT2: Retrieve device data (WS-MAN Requests)

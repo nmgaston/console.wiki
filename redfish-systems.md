@@ -110,13 +110,13 @@ The property mapping tables use the following status indicators:
 
 | Property Name | Status | CIM Object | Use Case Name |
 |:--------------|:-------|:-----------|:--------------|
-| @odata.type | ✅ Can be supported | Static: "#ComputerSystemCollection.ComputerSystemCollection" | N/A (Static) |
 | @odata.id | ✅ Can be supported | Static: "/redfish/v1/Systems" | N/A (Static) |
-| Name | ✅ Can be supported | Static: "Computer System Collection" | N/A (Static) |
+| @odata.type | ✅ Can be supported | Static: "#ComputerSystemCollection.ComputerSystemCollection" | N/A (Static) |
 | Description | ✅ Can be supported | Static: "Collection of Computer Systems" | N/A (Static) |
-| Members@odata.count | ✅ Can be supported | Device count from database | devices.Get() |
 | Members | ✅ Can be supported | Array of device references | devices.Get() |
 | Members.@odata.id | ✅ Can be supported | "/redfish/v1/Systems/{device-guid}" | devices.Get() |
+| Members@odata.count | ✅ Can be supported | Device count from database | devices.Get() |
+| Name | ✅ Can be supported | Static: "Computer System Collection" | N/A (Static) |
 
 ### GET /redfish/v1/Systems/{device-guid} - Individual System Endpoint
 
@@ -129,43 +129,24 @@ The property mapping tables use the following status indicators:
 
 | Property Name | Status | CIM Object | Use Case Name |
 |:--------------|:-------|:-----------|:--------------|
-| @odata.type | ✅ Can be supported | Static: "#ComputerSystem.v1_5_0.ComputerSystem" | N/A (Static) |
 | @odata.id | ✅ Can be supported | Static: "/redfish/v1/Systems/{device-guid}" | N/A (Static) |
-| Id | ✅ Can be supported | Device GUID from database | devices.GetByID() |
-| Name | ✅ Can be supported | CIM_ComputerSystem.Name | devices.GetByID() |
-| Description | ✅ Can be supported | CIM_ComputerSystem.Description | devices.GetByID() |
-| SystemType | ✅ Can be supported | Static: "Physical" | N/A (Static) |
+| @odata.type | ✅ Can be supported | Static: "#ComputerSystem.v1_5_0.ComputerSystem" | N/A (Static) |
+| Actions | ✅ Can be supported | Static action references | N/A (Static) |
 | AssetTag | ✅ Can be supported | CIM_ComputerSystem.AssetTag | devices.GetByID() |
-| Manufacturer | ✅ Can be supported | CIM_ComputerSystem.Manufacturer | devices.GetByID() |
-| Model | ✅ Can be supported | CIM_ComputerSystem.Model | devices.GetByID() |
-| SerialNumber | ✅ Can be supported | CIM_ComputerSystem.SerialNumber | devices.GetByID() |
-| PartNumber | ✅ Can be supported | CIM_ComputerSystem.PartNumber | devices.GetByID() |
-| UUID | ✅ Can be supported | CIM_ComputerSystem.UUID | devices.GetByID() |
-| HostName | ✅ Can be supported | CIM_ComputerSystem.DNSHostName | devices.GetByID() |
-| PowerState | ✅ Can be supported | CIM_AssociatedPowerManagementService.PowerState | devices.GetPowerState() |
-| BiosVersion | ✅ Can be supported | CIM_BIOSElement.Version | devices.GetByID() |
 | Bios | ✅ Can be supported | Link reference to BIOS configuration | N/A (Static) |
-| ProcessorSummary.Count | ✅ Can be supported | CIM_Processor.Enumerate().Count | devices.GetByID() |
-| ProcessorSummary.Model | ✅ Can be supported | CIM_Processor.Family | devices.GetByID() |
-| MemorySummary.TotalSystemMemoryGiB | ✅ Can be supported | CIM_PhysicalMemory.TotalWidth | devices.GetByID() |
-| MemorySummary.MemoryMirroring | ⚠️ AMT Limitation | N/A (Memory mirroring configuration not available) | N/A |
-| MemorySummary.Status | ✅ Can be supported | CIM_PhysicalMemory.HealthState | devices.GetByID() |
-| ProcessorSummary.LogicalProcessorCount | ✅ Can be supported | CIM_Processor.NumberOfEnabledCores | devices.GetByID() |
-| ProcessorSummary.Status | ✅ Can be supported | CIM_Processor.HealthState | devices.GetByID() |
-| ProcessorSummary.CoreCount | ✅ Can be supported | CIM_Processor.NumberOfEnabledCores | devices.GetByID() |
-| Status.State | ✅ Can be supported | CIM_ComputerSystem.EnabledState | devices.GetByID() |
-| Status.Health | ✅ Can be supported | CIM_ComputerSystem.HealthState | devices.GetByID() |
-| Boot.BootSourceOverrideEnabled | ✅ Can be supported | AMT_BootSettingData.BootSourceOverrideEnabled | devices.GetByID() |
-| Boot.BootSourceOverrideTarget | ✅ Can be supported | AMT_BootSettingData.BootSourceOverrideTarget | devices.GetByID() |
-| Boot.BootSourceOverrideMode | ✅ Can be supported | AMT_BootSettingData.BootSourceOverrideMode | devices.GetByID() |
-| Boot.UefiTargetBootSourceOverride | ✅ Can be supported | AMT_BootSettingData.UefiTargetBootSourceOverride | devices.GetByID() |
+| BiosVersion | ✅ Can be supported | CIM_BIOSElement.Version | devices.GetByID() |
+| Boot.BootNext | ✅ Can be supported | CIM_BootConfigSetting.BootNext | devices.GetBootOrder() |
 | Boot.BootOptions | ✅ Can be supported | Collection reference to CIM_BootSourceSetting | devices.GetBootOptions() |
 | Boot.BootOrder | ✅ Can be supported | CIM_BootConfigSetting.BootOrder | devices.GetBootOrder() |
-| Boot.BootNext | ✅ Can be supported | CIM_BootConfigSetting.BootNext | devices.GetBootOrder() |
+| Boot.BootSourceOverrideEnabled | ✅ Can be supported | AMT_BootSettingData.BootSourceOverrideEnabled | devices.GetByID() |
+| Boot.BootSourceOverrideMode | ✅ Can be supported | AMT_BootSettingData.BootSourceOverrideMode | devices.GetByID() |
+| Boot.BootSourceOverrideTarget | ✅ Can be supported | AMT_BootSettingData.BootSourceOverrideTarget | devices.GetByID() |
+| Boot.UefiTargetBootSourceOverride | ✅ Can be supported | AMT_BootSettingData.UefiTargetBootSourceOverride | devices.GetByID() |
 | BootProgress.LastBootTimeSeconds | ❌ Not applicable | N/A (Boot progress not available in AMT) | N/A |
 | BootProgress.LastState | ❌ Not applicable | N/A (Boot progress not available in AMT) | N/A |
 | BootProgress.LastStateTime | ❌ Not applicable | N/A (Boot progress not available in AMT) | N/A |
 | Certificates | ✅ Can be supported | Collection reference to AMT_PublicKeyCertificate | devices.GetCertificates() |
+| Description | ✅ Can be supported | CIM_ComputerSystem.Description | devices.GetByID() |
 | EthernetInterfaces | ✅ Can be supported | Collection reference to ethernet interfaces | devices.GetEthernetInterfaces() |
 | FabricAdapters | ❌ Not applicable | N/A (High-speed fabric adapters not supported) | N/A |
 | GraphicalConsole.ConnectTypesSupported | ✅ Can be supported | CIM_KVMRedirectionSAP.ConnectTypesSupported | devices.GetKVMCapabilities() |
@@ -173,12 +154,14 @@ The property mapping tables use the following status indicators:
 | GraphicalConsole.Port | ✅ Can be supported | CIM_KVMRedirectionSAP.Port | devices.GetKVMCapabilities() |
 | GraphicalConsole.ServiceEnabled | ✅ Can be supported | CIM_KVMRedirectionSAP.EnabledState | devices.GetKVMCapabilities() |
 | GraphicsControllers | ❌ Not applicable | N/A (Graphics controller details not available) | N/A |
+| HostName | ✅ Can be supported | CIM_ComputerSystem.DNSHostName | devices.GetByID() |
 | HostWatchdogTimer.FunctionEnabled | ⚠️ AMT Limitation | N/A (Watchdog timer details may be limited) | N/A |
 | HostWatchdogTimer.Status | ⚠️ AMT Limitation | N/A (Watchdog timer details may be limited) | N/A |
 | HostWatchdogTimer.TimeoutAction | ⚠️ AMT Limitation | N/A (Watchdog timer details may be limited) | N/A |
 | HostWatchdogTimer.WarningAction | ⚠️ AMT Limitation | N/A (Watchdog timer details may be limited) | N/A |
 | HostedServices.StorageServices | ✅ Can be supported | Collection reference to CIM_ServiceAvailableToElement | devices.GetStorageServices() |
 | HostingRoles | ❌ Not applicable | N/A (Hosting roles not relevant for AMT endpoints) | N/A |
+| Id | ✅ Can be supported | Device GUID from database | devices.GetByID() |
 | IdlePowerSaver.Enabled | ⚠️ AMT Limitation | N/A (Power saving configuration may be limited) | N/A |
 | IdlePowerSaver.EnterDwellTimeSeconds | ⚠️ AMT Limitation | N/A (Power saving configuration may be limited) | N/A |
 | IdlePowerSaver.EnterUtilizationPercent | ⚠️ AMT Limitation | N/A (Power saving configuration may be limited) | N/A |
@@ -189,16 +172,25 @@ The property mapping tables use the following status indicators:
 | KeyManagement.KMIPServers | ✅ Can be supported | AMT_PublicKeyManagementService reference | devices.GetKeyManagement() |
 | LastResetCause | ⚠️ AMT Limitation | N/A (Reset cause information may be limited) | N/A |
 | LastResetTime | ⚠️ AMT Limitation | N/A (Reset timestamp may be limited) | N/A |
+| Links.Chassis | ❌ Not applicable | CIM_SystemPackaging.Antecedent | devices.GetByID() |
+| Links.ManagedBy | ✅ Can be supported | CIM_ComputerSystemPackage.SystemElement | devices.GetByID() |
 | LocationIndicatorActive | ⚠️ AMT Limitation | N/A (Location indicator control may be limited) | N/A |
 | LogServices | ✅ Can be supported | Collection reference to AMT_AuditLog and AMT_MessageLog | devices.GetLogServices() |
+| Manufacturer | ✅ Can be supported | CIM_ComputerSystem.Manufacturer | devices.GetByID() |
 | ManufacturingMode | ❌ Not applicable | N/A (Manufacturing mode not relevant for AMT) | N/A |
 | Measurements | ❌ Not applicable | N/A (TPM measurements not supported in basic AMT) | N/A |
 | Memory | ✅ Can be supported | Collection reference to CIM_PhysicalMemory | devices.GetMemory() |
 | MemoryDomains | ❌ Not applicable | N/A (Memory domain topology not available) | N/A |
+| MemorySummary.MemoryMirroring | ⚠️ AMT Limitation | N/A (Memory mirroring configuration not available) | N/A |
+| MemorySummary.Status | ✅ Can be supported | CIM_PhysicalMemory.HealthState | devices.GetByID() |
+| MemorySummary.TotalSystemMemoryGiB | ✅ Can be supported | CIM_PhysicalMemory.TotalWidth | devices.GetByID() |
+| Model | ✅ Can be supported | CIM_ComputerSystem.Model | devices.GetByID() |
+| Name | ✅ Can be supported | CIM_ComputerSystem.Name | devices.GetByID() |
 | NetworkInterfaces | ✅ Can be supported | Collection reference to network interfaces | devices.GetNetworkInterfaces() |
 | Oem | ✅ Can be supported | Static Intel OEM extensions reference | N/A (Static) |
 | OperatingSystem.Type | ⚠️ AMT Limitation | N/A (OS information may be limited) | N/A |
 | OperatingSystem.Version | ⚠️ AMT Limitation | N/A (OS information may be limited) | N/A |
+| PartNumber | ✅ Can be supported | CIM_ComputerSystem.PartNumber | devices.GetByID() |
 | PCIeDevices | ❌ Not applicable | N/A (PCIe device enumeration not available) | N/A |
 | PCIeFunctions | ❌ Not applicable | N/A (PCIe function details not available) | N/A |
 | PowerCycleDelaySeconds | ⚠️ AMT Limitation | N/A (Power cycle delay configuration may be limited) | N/A |
@@ -206,24 +198,32 @@ The property mapping tables use the following status indicators:
 | PowerOffDelaySeconds | ⚠️ AMT Limitation | N/A (Power off delay configuration may be limited) | N/A |
 | PowerOnDelaySeconds | ⚠️ AMT Limitation | N/A (Power on delay configuration may be limited) | N/A |
 | PowerRestorePolicy | ⚠️ AMT Limitation | N/A (Power restore policy may be limited) | N/A |
+| PowerState | ✅ Can be supported | CIM_AssociatedPowerManagementService.PowerState | devices.GetPowerState() |
+| ProcessorSummary.CoreCount | ✅ Can be supported | CIM_Processor.NumberOfEnabledCores | devices.GetByID() |
+| ProcessorSummary.Count | ✅ Can be supported | CIM_Processor.Enumerate().Count | devices.GetByID() |
+| ProcessorSummary.LogicalProcessorCount | ✅ Can be supported | CIM_Processor.NumberOfEnabledCores | devices.GetByID() |
+| ProcessorSummary.Model | ✅ Can be supported | CIM_Processor.Family | devices.GetByID() |
+| ProcessorSummary.Status | ✅ Can be supported | CIM_Processor.HealthState | devices.GetByID() |
 | Processors | ✅ Can be supported | Collection reference to CIM_Processor | devices.GetProcessors() |
 | Redundancy | ❌ Not applicable | N/A (Redundancy configurations not supported) | N/A |
-| SKU | ✅ Can be supported | CIM_ComputerSystem.ElementName | devices.GetByID() |
 | SecureBoot.SecureBootCurrentBoot | ⚠️ AMT Limitation | N/A (Secure boot information may be limited) | N/A |
 | SecureBoot.SecureBootEnable | ⚠️ AMT Limitation | N/A (Secure boot information may be limited) | N/A |
 | SerialConsole.ConnectTypesSupported | ✅ Supported | AMT_RedirectionService.EnabledState | SOL connection type determined from redirection service state |
 | SerialConsole.MaxConcurrentSessions | ✅ Supported | Static value: 1 | AMT SOL architecture supports single session only |
 | SerialConsole.ServiceEnabled | ✅ Supported | AMT_RedirectionService.EnabledState | SOL service enabled state (values 32770/32771 indicate SOL enabled) |
+| SerialNumber | ✅ Can be supported | CIM_ComputerSystem.SerialNumber | devices.GetByID() |
 | SimpleStorage | ✅ Can be supported | Collection reference to CIM_MediaAccessDevice | devices.GetSimpleStorage() |
+| SKU | ✅ Can be supported | CIM_ComputerSystem.ElementName | devices.GetByID() |
+| Status.Health | ✅ Can be supported | CIM_ComputerSystem.HealthState | devices.GetByID() |
+| Status.State | ✅ Can be supported | CIM_ComputerSystem.EnabledState | devices.GetByID() |
 | Storage | ✅ Can be supported | Collection reference to storage subsystems | devices.GetStorage() |
 | SubModel | ✅ Can be supported | CIM_ComputerSystem.OtherIdentifyingInfo | devices.GetByID() |
+| SystemType | ✅ Can be supported | Static: "Physical" | N/A (Static) |
 | TrustedModules | ⚠️ AMT Limitation | N/A (TPM module information may be limited) | N/A |
 | USBControllers | ❌ Not applicable | N/A (USB controller details not available) | N/A |
+| UUID | ✅ Can be supported | CIM_ComputerSystem.UUID | devices.GetByID() |
 | VirtualMedia | ✅ Can be supported | AMT virtual media service reference | devices.GetVirtualMedia() |
 | VirtualMediaConfig.ServiceEnabled | ✅ Can be supported | AMT virtual media configuration reference | devices.GetVirtualMediaConfig() |
-| Actions | ✅ Can be supported | Static action references | N/A (Static) |
-| Links.Chassis | ❌ Not applicable | CIM_SystemPackaging.Antecedent | devices.GetByID() |
-| Links.ManagedBy | ✅ Can be supported | CIM_ComputerSystemPackage.SystemElement | devices.GetByID() |
 
 ### POST /redfish/v1/Systems/{device-guid}/Actions/ComputerSystem.Reset - System Reset Action
 
@@ -237,14 +237,14 @@ The property mapping tables use the following status indicators:
 
 | Property Name | Status | CIM Object | Use Case Name |
 |:--------------|:-------|:-----------|:--------------|
+| @Redfish.AllowableValues | ✅ Can be supported | Static list of supported reset types | N/A (Static) |
 | ResetType | ✅ Can be supported | CIM_PowerManagementService.RequestedPowerState | devices.SendPowerAction() |
-| ResetType: "On" | ✅ Can be supported | CIM_PowerManagementService.PowerOn | devices.SendPowerAction() |
 | ResetType: "ForceOff" | ✅ Can be supported | CIM_PowerManagementService.PowerOff | devices.SendPowerAction() |
 | ResetType: "ForceRestart" | ✅ Can be supported | CIM_PowerManagementService.PowerCycle | devices.SendPowerAction() |
-| ResetType: "PowerCycle" | ✅ Can be supported | CIM_PowerManagementService.PowerCycle | devices.SendPowerAction() |
-| ResetType: "GracefulShutdown" | ✅ Can be supported | IPS_PowerManagementService.RequestOSPowerSavingStateChange | devices.SendPowerAction() |
 | ResetType: "GracefulRestart" | ✅ Can be supported | IPS_PowerManagementService.RequestOSPowerSavingStateChange | devices.SendPowerAction() |
-| @Redfish.AllowableValues | ✅ Can be supported | Static list of supported reset types | N/A (Static) |
+| ResetType: "GracefulShutdown" | ✅ Can be supported | IPS_PowerManagementService.RequestOSPowerSavingStateChange | devices.SendPowerAction() |
+| ResetType: "On" | ✅ Can be supported | CIM_PowerManagementService.PowerOn | devices.SendPowerAction() |
+| ResetType: "PowerCycle" | ✅ Can be supported | CIM_PowerManagementService.PowerCycle | devices.SendPowerAction() |
 
 ### GET /redfish/v1/Systems/{device-guid}/FirmwareInventory - Firmware Inventory Collection
 
@@ -257,13 +257,13 @@ The property mapping tables use the following status indicators:
 
 | Property Name | Status | CIM Object | Use Case Name |
 |:--------------|:-------|:-----------|:--------------|
-| @odata.type | ✅ Can be supported | Static: "#SoftwareInventoryCollection.SoftwareInventoryCollection" | N/A (Static) |
 | @odata.id | ✅ Can be supported | Static: "/redfish/v1/Systems/{device-guid}/FirmwareInventory" | N/A (Static) |
-| Name | ✅ Can be supported | Static: "Firmware Inventory Collection" | N/A (Static) |
+| @odata.type | ✅ Can be supported | Static: "#SoftwareInventoryCollection.SoftwareInventoryCollection" | N/A (Static) |
 | Description | ✅ Can be supported | Static: "Collection of Firmware for this System" | N/A (Static) |
-| Members@odata.count | ✅ Can be supported | CIM_SoftwareIdentity.Enumerate().Count | devices.GetVersion() |
 | Members | ✅ Can be supported | Array of firmware component references | devices.GetVersion() |
 | Members.@odata.id | ✅ Can be supported | "/redfish/v1/Systems/{device-guid}/FirmwareInventory/{id}" | devices.GetVersion() |
+| Members@odata.count | ✅ Can be supported | CIM_SoftwareIdentity.Enumerate().Count | devices.GetVersion() |
+| Name | ✅ Can be supported | Static: "Firmware Inventory Collection" | N/A (Static) |
 
 
 ### GET /redfish/v1/Systems/{device-guid}/FirmwareInventory/{firmwareId} - Individual Firmware Item
@@ -278,20 +278,20 @@ The property mapping tables use the following status indicators:
 
 | Property Name | Status | CIM Object | Use Case Name |
 |:--------------|:-------|:-----------|:--------------|
-| @odata.type | ✅ Can be supported | Static: "#SoftwareInventory.v1_1_0.SoftwareInventory" | N/A (Static) |
 | @odata.id | ✅ Can be supported | Static: "/redfish/v1/Systems/{device-guid}/FirmwareInventory/{id}" | N/A (Static) |
-| Id | ✅ Can be supported | CIM_SoftwareIdentity.InstanceID | devices.GetVersion() |
-| Name | ✅ Can be supported | CIM_SoftwareIdentity.ElementName | devices.GetVersion() |
+| @odata.type | ✅ Can be supported | Static: "#SoftwareInventory.v1_1_0.SoftwareInventory" | N/A (Static) |
 | Description | ✅ Can be supported | CIM_SoftwareIdentity.Description | devices.GetVersion() |
-| Version | ✅ Can be supported | CIM_SoftwareIdentity.VersionString | devices.GetVersion() |
-| Updateable | ✅ Can be supported | CIM_SoftwareIdentity.IsEntity | devices.GetVersion() |
-| Status.State | ✅ Can be supported | CIM_SoftwareIdentity.HealthState | devices.GetVersion() |
-| Status.Health | ✅ Can be supported | CIM_SoftwareIdentity.OperationalStatus | devices.GetVersion() |
+| Id | ✅ Can be supported | CIM_SoftwareIdentity.InstanceID | devices.GetVersion() |
+| LowestSupportedVersion | ❌ Not applicable | CIM_SoftwareIdentity.MinimumVersion | devices.GetVersion() |
 | Manufacturer | ⚠️ AMT Limitation | CIM_SoftwareIdentity.Manufacturer | devices.GetHardwareInfo() |
+| Name | ✅ Can be supported | CIM_SoftwareIdentity.ElementName | devices.GetVersion() |
 | ReleaseDate | ⚠️ AMT Limitation | CIM_SoftwareIdentity.ReleaseDate | devices.GetVersion() |
 | SoftwareId | ✅ Can be supported | CIM_SoftwareIdentity.SoftwareElementID | devices.GetVersion() |
-| LowestSupportedVersion | ❌ Not applicable | CIM_SoftwareIdentity.MinimumVersion | devices.GetVersion() |
+| Status.Health | ✅ Can be supported | CIM_SoftwareIdentity.OperationalStatus | devices.GetVersion() |
+| Status.State | ✅ Can be supported | CIM_SoftwareIdentity.HealthState | devices.GetVersion() |
 | UefiDevicePaths | ❌ Not applicable | CIM_SoftwareIdentity.DevicePath | devices.GetHardwareInfo() |
+| Updateable | ✅ Can be supported | CIM_SoftwareIdentity.IsEntity | devices.GetVersion() |
+| Version | ✅ Can be supported | CIM_SoftwareIdentity.VersionString | devices.GetVersion() |
 
 ### GET /redfish/v1/Systems/{device-guid}/Bios - BIOS Configuration Endpoint
 
@@ -304,13 +304,13 @@ The property mapping tables use the following status indicators:
 
 | Property Name | Status | CIM Object | Use Case Name |
 |:--------------|:-------|:-----------|:--------------|
-| @odata.type | ✅ Can be supported | Static: "#Bios.v1_1_0.Bios" | N/A (Static) |
 | @odata.id | ✅ Can be supported | Static: "/redfish/v1/Systems/{device-guid}/Bios" | N/A (Static) |
-| Id | ✅ Can be supported | Static: "BIOS" | N/A (Static) |
-| Name | ✅ Can be supported | Static: "BIOS Configuration Current Settings" | N/A (Static) |
-| Description | ✅ Can be supported | Static: "BIOS Configuration Current Settings" | N/A (Static) |
+| @odata.type | ✅ Can be supported | Static: "#Bios.v1_1_0.Bios" | N/A (Static) |
 | AttributeRegistry | ✅ Can be supported | Static: "BiosAttributeRegistry.v1_0_0" | N/A (Static) |
 | Attributes | ✅ Can be supported | CIM_BIOSElement.Characteristics | devices.GetBiosSettings() |
+| Description | ✅ Can be supported | Static: "BIOS Configuration Current Settings" | N/A (Static) |
+| Id | ✅ Can be supported | Static: "BIOS" | N/A (Static) |
+| Name | ✅ Can be supported | Static: "BIOS Configuration Current Settings" | N/A (Static) |
 
 ### PATCH /redfish/v1/Systems/{device-guid}/Bios - BIOS Configuration Update
 
@@ -324,8 +324,8 @@ The property mapping tables use the following status indicators:
 
 | Property Name | Status | CIM Object | Use Case Name |
 |:--------------|:-------|:-----------|:--------------|
-| Attributes | ✅ Can be supported | CIM_BIOSElement.Characteristics | devices.UpdateBiosSettings() |
 | @Redfish.Settings | ✅ Can be supported | Static settings URI reference | N/A (Static) |
+| Attributes | ✅ Can be supported | CIM_BIOSElement.Characteristics | devices.UpdateBiosSettings() |
 
 ### POST /redfish/v1/Systems/{SystemId}/Bios/Actions/Bios.ResetBios - BIOS Reset Action
 
@@ -352,14 +352,14 @@ The property mapping tables use the following status indicators:
 
 | Property Name | Status | CIM Object | Use Case Name |
 |:--------------|:-------|:-----------|:--------------|
-| @odata.type | ✅ Can be supported | Static: "#Intel.v1_0_0.PowerState" | N/A (Static) |
 | @odata.id | ✅ Can be supported | Static: "/redfish/v1/Systems/{device-guid}/Oem/Intel/PowerState" | N/A (Static) |
+| @odata.type | ✅ Can be supported | Static: "#Intel.v1_0_0.PowerState" | N/A (Static) |
+| Description | ✅ Can be supported | Static: "Intel-specific Power State Information" | N/A (Static) |
 | Id | ✅ Can be supported | Static: "PowerState" | N/A (Static) |
 | Name | ✅ Can be supported | Static: "Intel Power State" | N/A (Static) |
-| Description | ✅ Can be supported | Static: "Intel-specific Power State Information" | N/A (Static) |
+| PowerChangeSequence | ⚠️ AMT Limitation | CIM_AssociatedPowerManagementService.PowerChangeCapabilities | devices.GetPowerState() |
 | PowerState | ✅ Can be supported | CIM_AssociatedPowerManagementService.PowerState | devices.GetPowerState() |
 | RequestedPowerState | ✅ Can be supported | CIM_PowerManagementService.RequestedPowerState | devices.GetPowerState() |
-| PowerChangeSequence | ⚠️ AMT Limitation | CIM_AssociatedPowerManagementService.PowerChangeCapabilities | devices.GetPowerState() |
 
 **Intel OEM Extension**: Intel-specific power state information
 
@@ -374,15 +374,15 @@ The property mapping tables use the following status indicators:
 
 | Property Name | Status | CIM Object | Use Case Name |
 |:--------------|:-------|:-----------|:--------------|
-| @odata.type | ✅ Can be supported | Static: "#Intel.v1_0_0.PowerCapabilities" | N/A (Static) |
 | @odata.id | ✅ Can be supported | Static: "/redfish/v1/Systems/{device-guid}/Oem/Intel/PowerCapabilities" | N/A (Static) |
-| Id | ✅ Can be supported | Static: "PowerCapabilities" | N/A (Static) |
-| Name | ✅ Can be supported | Static: "Intel Power Capabilities" | N/A (Static) |
+| @odata.type | ✅ Can be supported | Static: "#Intel.v1_0_0.PowerCapabilities" | N/A (Static) |
 | Description | ✅ Can be supported | Static: "Intel-specific Power Management Capabilities" | N/A (Static) |
-| PowerLimitingEnabled | ⚠️ AMT Limitation | CIM_PowerManagementService.PowerManagementCapabilities | devices.GetPowerCapabilities() |
+| Id | ✅ Can be supported | Static: "PowerCapabilities" | N/A (Static) |
 | MaxPowerConsumptionWatts | ⚠️ AMT Limitation | CIM_PowerManagementService.PowerCapabilities | devices.GetPowerCapabilities() |
 | MinPowerConsumptionWatts | ⚠️ AMT Limitation | CIM_PowerManagementService.PowerCapabilities | devices.GetPowerCapabilities() |
+| Name | ✅ Can be supported | Static: "Intel Power Capabilities" | N/A (Static) |
 | PowerCapLimitWatts | ⚠️ AMT Limitation | CIM_PowerManagementService.PowerCapabilities | devices.GetPowerCapabilities() |
+| PowerLimitingEnabled | ⚠️ AMT Limitation | CIM_PowerManagementService.PowerManagementCapabilities | devices.GetPowerCapabilities() |
 
 **Intel OEM Extension**: Intel-specific power management capabilities
 
@@ -402,10 +402,10 @@ This section lists the Redfish Systems URIs that are not currently supported but
 
 | Property Name | Category | CIM Object |
 |:--------------|:---------|:-----------|
+| Description | Collection | Static: "Collection of Processors for this System" |
 | Members.@odata.id | Collection | CIM_Processor.DeviceID |
 | Members@odata.count | Collection | CIM_Processor.Enumerate().Count |
 | Name | Collection | Static: "Processors Collection" |
-| Description | Collection | Static: "Collection of Processors for this System" |
 
 **Redfish Specification**: [ProcessorCollection Schema](https://redfish.dmtf.org/schemas/v1/ProcessorCollection.json)
 
@@ -419,10 +419,10 @@ This section lists the Redfish Systems URIs that are not currently supported but
 
 | Property Name | Category | CIM Object |
 |:--------------|:---------|:-----------|
+| Description | Collection | Static: "Collection of Memory for this System" |
 | Members.@odata.id | Collection | CIM_PhysicalMemory.Tag |
 | Members@odata.count | Collection | CIM_PhysicalMemory.Enumerate().Count |
 | Name | Collection | Static: "Memory Collection" |
-| Description | Collection | Static: "Collection of Memory for this System" |
 
 **Redfish Specification**: [MemoryCollection Schema](https://redfish.dmtf.org/schemas/v1/MemoryCollection.json)
 
@@ -436,10 +436,10 @@ This section lists the Redfish Systems URIs that are not currently supported but
 
 | Property Name | Category | CIM Object |
 |:--------------|:---------|:-----------|
+| Description | Collection | Static: "Collection of Memory Domains for this System" |
 | Members.@odata.id | Collection | CIM_MemoryPool.PoolID |
 | Members@odata.count | Collection | CIM_MemoryPool.Enumerate().Count |
 | Name | Collection | Static: "Memory Domains Collection" |
-| Description | Collection | Static: "Collection of Memory Domains for this System" |
 
 **Redfish Specification**: [MemoryDomainCollection Schema](https://redfish.dmtf.org/schemas/v1/MemoryDomainCollection.json)
 
@@ -453,10 +453,10 @@ This section lists the Redfish Systems URIs that are not currently supported but
 
 | Property Name | Category | CIM Object |
 |:--------------|:---------|:-----------|
+| Description | Collection | Static: "Collection of Storage for this System" |
 | Members.@odata.id | Collection | CIM_StorageExtent.ElementName |
 | Members@odata.count | Collection | CIM_StorageExtent.Enumerate().Count |
 | Name | Collection | Static: "Storage Collection" |
-| Description | Collection | Static: "Collection of Storage for this System" |
 
 **Redfish Specification**: [StorageCollection Schema](https://redfish.dmtf.org/schemas/v1/StorageCollection.json)
 
@@ -470,10 +470,10 @@ This section lists the Redfish Systems URIs that are not currently supported but
 
 | Property Name | Category | CIM Object |
 |:--------------|:---------|:-----------|
+| Description | Collection | Static: "Collection of Simple Storage for this System" |
 | Members.@odata.id | Collection | CIM_StorageController.ElementName |
 | Members@odata.count | Collection | CIM_StorageController.Enumerate().Count |
 | Name | Collection | Static: "Simple Storage Collection" |
-| Description | Collection | Static: "Collection of Simple Storage for this System" |
 
 **Redfish Specification**: [SimpleStorageCollection Schema](https://redfish.dmtf.org/schemas/v1/SimpleStorageCollection.json)
 
@@ -487,10 +487,10 @@ This section lists the Redfish Systems URIs that are not currently supported but
 
 | Property Name | Category | CIM Object |
 |:--------------|:---------|:-----------|
+| Description | Collection | Static: "Collection of Ethernet Interfaces for this System" |
 | Members.@odata.id | Collection | CIM_EthernetPort.DeviceID |
 | Members@odata.count | Collection | CIM_EthernetPort.Enumerate().Count |
 | Name | Collection | Static: "Ethernet Interfaces Collection" |
-| Description | Collection | Static: "Collection of Ethernet Interfaces for this System" |
 
 **Redfish Specification**: [EthernetInterfaceCollection Schema](https://redfish.dmtf.org/schemas/v1/EthernetInterfaceCollection.json)
 
@@ -504,10 +504,10 @@ This section lists the Redfish Systems URIs that are not currently supported but
 
 | Property Name | Category | CIM Object |
 |:--------------|:---------|:-----------|
+| Description | Collection | Static: "Collection of Network Interfaces for this System" |
 | Members.@odata.id | Collection | CIM_NetworkAdapter.DeviceID |
 | Members@odata.count | Collection | CIM_NetworkAdapter.Enumerate().Count |
 | Name | Collection | Static: "Network Interfaces Collection" |
-| Description | Collection | Static: "Collection of Network Interfaces for this System" |
 
 **Redfish Specification**: [NetworkInterfaceCollection Schema](https://redfish.dmtf.org/schemas/v1/NetworkInterfaceCollection.json)
 
@@ -521,10 +521,10 @@ This section lists the Redfish Systems URIs that are not currently supported but
 
 | Property Name | Category | CIM Object |
 |:--------------|:---------|:-----------|
-| SecureBootEnable | SecureBoot | CIM_UEFISecureBoot.SecureBootEnable |
 | SecureBootCurrentBoot | SecureBoot | CIM_UEFISecureBoot.SecureBootCurrentBoot |
-| SecureBootMode | SecureBoot | CIM_UEFISecureBoot.SecureBootMode |
 | SecureBootDatabases | SecureBoot | CIM_CertificateAuthority.TrustedCertificates |
+| SecureBootEnable | SecureBoot | CIM_UEFISecureBoot.SecureBootEnable |
+| SecureBootMode | SecureBoot | CIM_UEFISecureBoot.SecureBootMode |
 
 **Redfish Specification**: [SecureBoot Schema](https://redfish.dmtf.org/schemas/v1/SecureBoot.json)
 
@@ -538,10 +538,10 @@ This section lists the Redfish Systems URIs that are not currently supported but
 
 | Property Name | Category | CIM Object |
 |:--------------|:---------|:-----------|
+| Description | Collection | Static: "Collection of Boot Options for this System" |
 | Members.@odata.id | Collection | AMT_BootSettingData.InstanceID |
 | Members@odata.count | Collection | AMT_BootSettingData.Enumerate().Count |
 | Name | Collection | Static: "Boot Options Collection" |
-| Description | Collection | Static: "Collection of Boot Options for this System" |
 
 **Redfish Specification**: [BootOptionCollection Schema](https://redfish.dmtf.org/schemas/v1/BootOptionCollection.json)
 
@@ -555,10 +555,10 @@ This section lists the Redfish Systems URIs that are not currently supported but
 
 | Property Name | Category | CIM Object |
 |:--------------|:---------|:-----------|
+| Description | Collection | Static: "Collection of Log Services for this System" |
 | Members.@odata.id | Collection | AMT_MessageLog.InstanceID |
 | Members@odata.count | Collection | AMT_MessageLog.Enumerate().Count |
 | Name | Collection | Static: "Log Services Collection" |
-| Description | Collection | Static: "Collection of Log Services for this System" |
 
 **Redfish Specification**: [LogServiceCollection Schema](https://redfish.dmtf.org/schemas/v1/LogServiceCollection.json)
 
@@ -572,10 +572,10 @@ This section lists the Redfish Systems URIs that are not currently supported but
 
 | Property Name | Category | CIM Object |
 |:--------------|:---------|:-----------|
+| Description | Collection | Static: "Collection of PCIe Devices for this System" |
 | Members.@odata.id | Collection | CIM_PCIDevice.DeviceID |
 | Members@odata.count | Collection | CIM_PCIDevice.Enumerate().Count |
 | Name | Collection | Static: "PCIe Devices Collection" |
-| Description | Collection | Static: "Collection of PCIe Devices for this System" |
 
 **Redfish Specification**: [PCIeDeviceCollection Schema](https://redfish.dmtf.org/schemas/v1/PCIeDeviceCollection.json)
 
@@ -589,10 +589,10 @@ This section lists the Redfish Systems URIs that are not currently supported but
 
 | Property Name | Category | CIM Object |
 |:--------------|:---------|:-----------|
+| Description | Collection | Static: "Collection of PCIe Functions for this System" |
 | Members.@odata.id | Collection | CIM_PCIDevice.DeviceID + Function |
 | Members@odata.count | Collection | CIM_PCIDevice.Pull().Functions.Count |
 | Name | Collection | Static: "PCIe Functions Collection" |
-| Description | Collection | Static: "Collection of PCIe Functions for this System" |
 
 **Redfish Specification**: [PCIeFunctionCollection Schema](https://redfish.dmtf.org/schemas/v1/PCIeFunctionCollection.json)
 
@@ -606,10 +606,10 @@ This section lists the Redfish Systems URIs that are not currently supported but
 
 | Property Name | Category | CIM Object |
 |:--------------|:---------|:-----------|
+| Description | Collection | Static: "Collection of Graphics Controllers for this System" |
 | Members.@odata.id | Collection | CIM_VideoController.DeviceID |
 | Members@odata.count | Collection | CIM_VideoController.Enumerate().Count |
 | Name | Collection | Static: "Graphics Controllers Collection" |
-| Description | Collection | Static: "Collection of Graphics Controllers for this System" |
 
 **Redfish Specification**: [GraphicsControllerCollection Schema](https://redfish.dmtf.org/schemas/v1/GraphicsControllerCollection.json)
 
@@ -623,10 +623,10 @@ This section lists the Redfish Systems URIs that are not currently supported but
 
 | Property Name | Category | CIM Object |
 |:--------------|:---------|:-----------|
+| Description | Collection | Static: "Collection of Fabric Adapters for this System" |
 | Members.@odata.id | Collection | CIM_NetworkAdapter.DeviceID (Fabric Type) |
 | Members@odata.count | Collection | CIM_NetworkAdapter.Enumerate().FabricCount |
 | Name | Collection | Static: "Fabric Adapters Collection" |
-| Description | Collection | Static: "Collection of Fabric Adapters for this System" |
 
 **Redfish Specification**: [FabricAdapterCollection Schema](https://redfish.dmtf.org/schemas/v1/FabricAdapterCollection.json)
 
@@ -656,10 +656,10 @@ This section lists the Redfish Systems URIs that are not currently supported but
 
 | Property Name | Category | CIM Object |
 |:--------------|:---------|:-----------|
+| Description | Collection | Static: "Collection of Certificates for this System" |
 | Members.@odata.id | Collection | AMT_PublicKeyCertificate.InstanceID |
 | Members@odata.count | Collection | AMT_PublicKeyCertificate.Enumerate().Count |
 | Name | Collection | Static: "Certificates Collection" |
-| Description | Collection | Static: "Collection of Certificates for this System" |
 
 **Redfish Specification**: [CertificateCollection Schema](https://redfish.dmtf.org/schemas/v1/CertificateCollection.json)
 
@@ -692,14 +692,14 @@ This section lists the Redfish Systems URIs that are not currently supported but
 
 | Property Name | Category | CIM Object |
 |:--------------|:---------|:-----------|
-| Id | OS | Static: "OperatingSystem" |
-| Name | OS | CIM_OperatingSystem.Name |
 | Description | OS | CIM_OperatingSystem.Description |
+| Id | OS | Static: "OperatingSystem" |
+| Kernel.Name | Kernel | CIM_OperatingSystem.KernelInfo |
+| Kernel.Version | Kernel | CIM_OperatingSystem.Version |
+| Name | OS | CIM_OperatingSystem.Name |
 | Type | OS | CIM_OperatingSystem.OSType |
 | Version | OS | CIM_OperatingSystem.Version |
 | VirtualMemoryInUse | OS | CIM_OperatingSystem.VirtualMemoryInUse |
-| Kernel.Name | Kernel | CIM_OperatingSystem.KernelInfo |
-| Kernel.Version | Kernel | CIM_OperatingSystem.Version |
 
 **Redfish Specification**: [OperatingSystem Schema](https://redfish.dmtf.org/schemas/v1/OperatingSystem.json)
 
