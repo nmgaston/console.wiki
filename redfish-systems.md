@@ -135,17 +135,28 @@ The property mapping tables use the following status indicators:
 | AssetTag | ✅ Can be supported | CIM_ComputerSystem.AssetTag | devices.GetByID() |
 | Bios | ✅ Can be supported | Link reference to BIOS configuration | N/A (Static) |
 | BiosVersion | ✅ Can be supported | CIM_BIOSElement.Version | devices.GetByID() |
+| Boot.AliasBootOrder| To be Analysed | | |
+| Boot.AutomaticRetryAttempts| To be Analysed |  |  |
+| Boot.AutomaticRetryConfig| To be Analysed |  |  |
 | Boot.BootNext | ✅ Can be supported | CIM_BootConfigSetting.BootNext | devices.GetBootOrder() |
-| Boot.BootOptions | ✅ Can be supported | Collection reference to CIM_BootSourceSetting | devices.GetBootOptions() |
+| Boot.AutomaticRetryAttempts | ✅ Can be supported | Collection reference to CIM_BootSourceSetting | devices.GetBootOptions() |
+| Boot.BootOptions| To be Analysed |  |  |
 | Boot.BootOrder | ✅ Can be supported | CIM_BootConfigSetting.BootOrder | devices.GetBootOrder() |
+| Boot.BootOrderPropertySelection| To be Analysed |  |  |
 | Boot.BootSourceOverrideEnabled | ✅ Can be supported | AMT_BootSettingData.BootSourceOverrideEnabled | devices.GetByID() |
 | Boot.BootSourceOverrideMode | ✅ Can be supported | AMT_BootSettingData.BootSourceOverrideMode | devices.GetByID() |
 | Boot.BootSourceOverrideTarget | ✅ Can be supported | AMT_BootSettingData.BootSourceOverrideTarget | devices.GetByID() |
+| Boot.Certificates| To be Analysed |  |  |
+| Boot.HttpBootUri| To be Analysed |  |  |
+| Boot.RemainingAutomaticRetryAttempts| To be Analysed |  |  |
+| Boot.StopBootOnFault| To be Analysed |  |  |
+| Boot.TrustedModuleRequiredToBoot| To be Analysed |  |  |
 | Boot.UefiTargetBootSourceOverride | ✅ Can be supported | AMT_BootSettingData.UefiTargetBootSourceOverride | devices.GetByID() |
-| BootProgress.LastBootTimeSeconds | ❌ Not applicable | N/A (Boot progress not available in AMT) | N/A |
-| BootProgress.LastState | ❌ Not applicable | N/A (Boot progress not available in AMT) | N/A |
-| BootProgress.LastStateTime | ❌ Not applicable | N/A (Boot progress not available in AMT) | N/A |
+| BootProgress.LastBootTimeSeconds | ⚠️ AMT Limitation | N/A (Boot progress not available in AMT) | N/A |
+| BootProgress.LastState | ⚠️ AMT Limitation | N/A (Boot progress not available in AMT) | N/A |
+| BootProgress.LastStateTime | ⚠️ AMT Limitation | N/A (Boot progress not available in AMT) | N/A |
 | Certificates | ✅ Can be supported | Collection reference to AMT_PublicKeyCertificate | devices.GetCertificates() |
+| Composition| To be Analysed |  |  |
 | Description | ✅ Can be supported | CIM_ComputerSystem.Description | devices.GetByID() |
 | EthernetInterfaces | ✅ Can be supported | Collection reference to ethernet interfaces | devices.GetEthernetInterfaces() |
 | FabricAdapters | ❌ Not applicable | N/A (High-speed fabric adapters not supported) | N/A |
@@ -153,7 +164,7 @@ The property mapping tables use the following status indicators:
 | GraphicalConsole.MaxConcurrentSessions | ✅ Can be supported | CIM_KVMRedirectionSAP.MaxConcurrentSessions | devices.GetKVMCapabilities() |
 | GraphicalConsole.Port | ✅ Can be supported | CIM_KVMRedirectionSAP.Port | devices.GetKVMCapabilities() |
 | GraphicalConsole.ServiceEnabled | ✅ Can be supported | CIM_KVMRedirectionSAP.EnabledState | devices.GetKVMCapabilities() |
-| GraphicsControllers | ❌ Not applicable | N/A (Graphics controller details not available) | N/A |
+| GraphicsControllers | To be analysed |  |  |
 | HostName | ✅ Can be supported | CIM_ComputerSystem.DNSHostName | devices.GetByID() |
 | HostWatchdogTimer.FunctionEnabled | ⚠️ AMT Limitation | N/A (Watchdog timer details may be limited) | N/A |
 | HostWatchdogTimer.Status | ⚠️ AMT Limitation | N/A (Watchdog timer details may be limited) | N/A |
@@ -161,6 +172,7 @@ The property mapping tables use the following status indicators:
 | HostWatchdogTimer.WarningAction | ⚠️ AMT Limitation | N/A (Watchdog timer details may be limited) | N/A |
 | HostedServices.StorageServices | ✅ Can be supported | Collection reference to CIM_ServiceAvailableToElement | devices.GetStorageServices() |
 | HostingRoles | ❌ Not applicable | N/A (Hosting roles not relevant for AMT endpoints) | N/A |
+| IPMIHostInterface | To be analysed |  |  |
 | Id | ✅ Can be supported | Device GUID from database | devices.GetByID() |
 | IdlePowerSaver.Enabled | ⚠️ AMT Limitation | N/A (Power saving configuration may be limited) | N/A |
 | IdlePowerSaver.EnterDwellTimeSeconds | ⚠️ AMT Limitation | N/A (Power saving configuration may be limited) | N/A |
@@ -182,17 +194,23 @@ The property mapping tables use the following status indicators:
 | Memory | ✅ Can be supported | Collection reference to CIM_PhysicalMemory | devices.GetMemory() |
 | MemoryDomains | ❌ Not applicable | N/A (Memory domain topology not available) | N/A |
 | MemorySummary.MemoryMirroring | ⚠️ AMT Limitation | N/A (Memory mirroring configuration not available) | N/A |
+| MemorySummary.MemoryMirroring | ⚠️ AMT Limitation | N/A (Memory mirroring configuration not available) | N/A |
+| MemorySummary.Metrics | To be Analysed | | |
 | MemorySummary.Status | ✅ Can be supported | CIM_PhysicalMemory.HealthState | devices.GetByID() |
 | MemorySummary.TotalSystemMemoryGiB | ✅ Can be supported | CIM_PhysicalMemory.TotalWidth | devices.GetByID() |
+| MemorySummary.TotalSystemPersistentMemoryGiB  | To be Analysed | | |
 | Model | ✅ Can be supported | CIM_ComputerSystem.Model | devices.GetByID() |
+| MultipartImportConfigurationPushURI | To be Analysed | | |
 | Name | ✅ Can be supported | CIM_ComputerSystem.Name | devices.GetByID() |
 | NetworkInterfaces | ✅ Can be supported | Collection reference to network interfaces | devices.GetNetworkInterfaces() |
 | Oem | ✅ Can be supported | Static Intel OEM extensions reference | N/A (Static) |
 | OperatingSystem.Type | ⚠️ AMT Limitation | N/A (OS information may be limited) | N/A |
 | OperatingSystem.Version | ⚠️ AMT Limitation | N/A (OS information may be limited) | N/A |
+| PCIeDevices | To be Analysed | | |
+| PCIeDevices@odata.count | To be Analysed | | |
+| PCIeFunctions | To be Analysed | | |
+| PCIeFunctions@odata.count | To be Analysed | | |
 | PartNumber | ✅ Can be supported | CIM_ComputerSystem.PartNumber | devices.GetByID() |
-| PCIeDevices | ❌ Not applicable | N/A (PCIe device enumeration not available) | N/A |
-| PCIeFunctions | ❌ Not applicable | N/A (PCIe function details not available) | N/A |
 | PowerCycleDelaySeconds | ⚠️ AMT Limitation | N/A (Power cycle delay configuration may be limited) | N/A |
 | PowerMode | ⚠️ AMT Limitation | N/A (Power mode settings may be limited) | N/A |
 | PowerOffDelaySeconds | ⚠️ AMT Limitation | N/A (Power off delay configuration may be limited) | N/A |
@@ -206,6 +224,8 @@ The property mapping tables use the following status indicators:
 | ProcessorSummary.Status | ✅ Can be supported | CIM_Processor.HealthState | devices.GetByID() |
 | Processors | ✅ Can be supported | Collection reference to CIM_Processor | devices.GetProcessors() |
 | Redundancy | ❌ Not applicable | N/A (Redundancy configurations not supported) | N/A |
+| Redundancy@odata.count | To be Analysed | | |
+| SKU | ✅ Can be supported | CIM_ComputerSystem.ElementName | devices.GetByID() |
 | SecureBoot.SecureBootCurrentBoot | ⚠️ AMT Limitation | N/A (Secure boot information may be limited) | N/A |
 | SecureBoot.SecureBootEnable | ⚠️ AMT Limitation | N/A (Secure boot information may be limited) | N/A |
 | SerialConsole.ConnectTypesSupported | ✅ Supported | AMT_RedirectionService.EnabledState | SOL connection type determined from redirection service state |
@@ -213,7 +233,6 @@ The property mapping tables use the following status indicators:
 | SerialConsole.ServiceEnabled | ✅ Supported | AMT_RedirectionService.EnabledState | SOL service enabled state (values 32770/32771 indicate SOL enabled) |
 | SerialNumber | ✅ Can be supported | CIM_ComputerSystem.SerialNumber | devices.GetByID() |
 | SimpleStorage | ✅ Can be supported | Collection reference to CIM_MediaAccessDevice | devices.GetSimpleStorage() |
-| SKU | ✅ Can be supported | CIM_ComputerSystem.ElementName | devices.GetByID() |
 | Status.Health | ✅ Can be supported | CIM_ComputerSystem.HealthState | devices.GetByID() |
 | Status.State | ✅ Can be supported | CIM_ComputerSystem.EnabledState | devices.GetByID() |
 | Storage | ✅ Can be supported | Collection reference to storage subsystems | devices.GetStorage() |
@@ -743,24 +762,25 @@ The following properties have limited support due to Intel AMT capabilities or W
 
 **Base Path**: `/redfish/v1/Systems/{device-guid}`
 
-| Property | CIM Object | AMT Limitation Reason |
-|:---------|:-----------|:---------------------|
-| MemorySummary.MemoryMirroring | N/A | Not exposed through standard AMT CIM classes |
-| HostWatchdogTimer.* | N/A | AMT_WatchdogService availability varies by AMT version |
-| IdlePowerSaver.* | N/A | Platform-specific power management not standardized |
-| IndicatorLED | N/A | Hardware-specific CIM classes not consistently available |
-| LastResetCause | N/A | AMT event logging may not capture all scenarios |
-| LastResetTime | N/A | Timestamp logging depends on AMT firmware capabilities |
-| LocationIndicatorActive | N/A | Platform-specific hardware support required |
-| /OperatingSystem.Type | N/A | Limited to basic presence detection out-of-band |
-| /OperatingSystem.Version | N/A | Requires in-band host agent communication |
-| PowerCycleDelaySeconds | N/A | Not exposed through standard power management CIM |
-| PowerMode | N/A | Not standardized across platform implementations |
-| PowerOffDelaySeconds | N/A | Platform-specific feature in CIM_PowerManagementService |
-| PowerOnDelaySeconds | N/A | Requires vendor-specific extensions |
-| PowerRestorePolicy | N/A | Managed by BIOS settings not accessible via AMT |
-| /SecureBoot.* | N/A | UEFI CIM profile implementation varies by platform |
-| TrustedModules | N/A | CIM_TPM classes not consistently available |
+| Property | Use-case Limitation |
+|:---------|:---------------------|
+| BootProgress.LastBootTimeSeconds, BootProgress.LastState, BootProgress.LastStateTime | The last boot progress state(of OS) and time since the last state would not be available.  For ex: "OS Running", "OSBootStarted", "SystemHardwareInitializationComplete" |
+| HostWatchdogTimer.* | AMT_WatchdogService availability varies by AMT version |
+| IdlePowerSaver.* | Platform-specific power management not standardized |
+| IndicatorLED | Hardware-specific CIM classes not consistently available |
+| LastResetCause | AMT event logging may not capture all scenarios |
+| LastResetTime | Timestamp logging depends on AMT firmware capabilities |
+| LocationIndicatorActive | Platform-specific hardware support required |
+| MemorySummary.MemoryMirroring | Not exposed through standard AMT CIM classes |
+| OperatingSystem.Type | Limited to basic presence detection out-of-band |
+| OperatingSystem.Version | Requires in-band host agent communication |
+| PowerCycleDelaySeconds | Not exposed through standard power management CIM |
+| PowerMode | Not standardized across platform implementations |
+| PowerOffDelaySeconds | Platform-specific feature in CIM_PowerManagementService |
+| PowerOnDelaySeconds | Requires vendor-specific extensions |
+| PowerRestorePolicy | Managed by BIOS settings not accessible via AMT |
+| SecureBoot.* | UEFI CIM profile implementation varies by platform |
+| TrustedModules | CIM_TPM classes not consistently available |
 
 ### Properties Not Applicable for AMT
 
@@ -770,9 +790,6 @@ The following properties are not applicable for the kind of devices managed by t
 
 | Property | CIM Object | Non-Applicability Reason |
 |:---------|:-----------|:-------------------------|
-| BootProgress.LastBootTimeSeconds | N/A | Requires real-time host OS communication during boot |
-| BootProgress.LastState | N/A | Requires in-band host agent or UEFI firmware integration |
-| BootProgress.LastStateTime | N/A | Requires host OS boot loader integration |
 | /FabricAdapters | N/A | Enterprise features not present in AMT desktop/workstation |
 | /GraphicsControllers | N/A | Requires PCI device discovery not in AMT CIM schema |
 | HostingRoles | N/A | Software abstractions not relevant for hardware AMT |
