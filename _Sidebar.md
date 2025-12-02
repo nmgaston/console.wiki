@@ -2,4 +2,4 @@ Console Wiki
 ============
 
 - [[Redfish]]
-- [[Redfish Developers Guide]]
+- [[Redfish Developer's Guide]]
