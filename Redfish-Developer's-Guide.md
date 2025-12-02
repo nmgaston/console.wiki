@@ -1,164 +1,217 @@
-# Redfish Developer's Guide
+# System Requirements
 
-## System Requirements
-* Ubuntu 22.04 or later
-* Go 1.24+
+## Base Requirements
+* **Operating System:** Ubuntu 22.04 or later
+* **Go:** Version 1.24 or higher
 
-### Additional requirements for Code Generation
-* Python 3.x with PyYAML - Required for Code Generation
+## Code Generation Requirements
+* **Python:** 3.x with PyYAML package
 
-### Additional requirements for running Integration Tests locally
-* Node.js (version 16+ recommended) and npm
-* Newman (Postman CLI)
-* curl
+## Integration Testing Requirements
+* **Node.js:** Version 16 or higher
+* **npm:** Latest version (included with Node.js)
+* **Newman:** Postman CLI test runner (`npm install -g newman`)
+* **curl:** Command-line HTTP client (pre-installed on most systems)
 
-## Makefile Usage
+**Optional:**
+* **newman-reporter-htmlextra:** For enhanced HTML test reports (`npm install -g newman-reporter-htmlextra`)
 
-**Navigation:**
-All commands must be run from the `redfish/openapi/infra/` directory of the `console` repository:
+---
+
+# Quick Start
+
+All commands must be run from the `redfish/openapi/infra/` directory:
 
 ```bash
 cd redfish/openapi/infra/
 ```
 
-### Help Commands
+**Check your environment:**
 
 ```bash
-make help                    # Display all available targets with descriptions
-make rf-check-tools          # Check if all required tools are available
+make rf-check-tools    # Verify all required tools are installed
+make rf-deps           # Install any missing dependencies
 ```
 
-### Dependency Management
-
+**Run the complete workflow:**
 ```bash
-make rf-deps                  # Install dependencies and required tools for Redfish API
-make rf-install-missing-tools # Install missing tools automatically
+make rf-all            # Merge schemas → Validate → Generate code → Add auth
 ```
 
-### OpenAPI Processing
-
-```bash
-make rf-merge                # Merge YAML files into single OpenAPI specification
-make rf-validate             # Validate OpenAPI specification
-```
-
-### Code Generation
-
-```bash
-make rf-generate             # Generate Go server code from merged OpenAPI spec
-make rf-auth                 # Add Basic Auth to OpenAPI spec and regenerate Go code
-```
-
-### Complete Workflow
-
-```bash
-make rf-all                  # Run all Redfish API generation steps
-```
-
-### Cleanup
-
-```bash
-make rf-clean                # Clean generated files
-```
-
-### Testing
-
-```bash
-make rf-integration-test      # Run automated integration tests at the HTTP API layer for DMTF compliance and regression testing
-```
-
-## Redfish OpenAPI Code Generation
-
-The Redfish implementation uses OpenAPI-first development with automated code generation managed through a Makefile located in redfish/openapi/infra/.
-
-### Development Workflow
-
-1. **Check Prerequisites:**
-
-   ```bash
-   make rf-check-tools
-   ```
-
-2. **Install Missing Tools:**
-
-   ```bash
-   make rf-deps
-   ```
-
-3. **Modify OpenAPI Specifications (optional - needed when adding or modifying the DMTF openapi specs):**
-
-   - Add or modify YAML files in the `dmtf/` directory for new Redfish resources according to what would be implemented
-   - Update `dmtf/openapi-reduced.yaml` to reference any new schema files
-   - Ensure proper DMTF Redfish schema format compliance
-
-4. **Complete Generation Process:**
-
-   ```bash
-   make rf-all
-   ```
-
-   This runs the full pipeline: merge YAML files → validate → generate Go code
-
-5. **Individual Steps (if needed):**
-
-   ```bash
-   make rf-merge      # Just merge YAML files
-   make rf-generate   # Just generate Go code
-   make rf-validate   # Just validate OpenAPI spec
-   ```
-
-## Integration Testing
-
-This is automated integration testing at the HTTP API layer, using a declarative test suite (Postman collection) that serves as both executable documentation and regression tests for the Redfish API implementation.
+**Run integration tests:**
 
 ```bash
 make rf-integration-test
 ```
 
-### Test Location
+---
 
-The test cases are located in the [redfish-collection.json](https://github.com/nmgaston/console/blob/main/redfish/tests/postman/redfish-collection.json) file
+# Makefile Reference
 
-This runs automated tests against a mock Redfish server that validate:
-- All OpenAPI endpoints (100% coverage)
-- Power control actions (On, ForceOff, ForceRestart, GracefulShutdown, PowerCycle)
-- Authentication and authorization
-- Error handling (invalid requests, malformed JSON, etc.)
-- DMTF Redfish standard compliance
+## Help & Diagnostics
 
-**Test Requirements:**
-- `newman` - Newman CLI for running Postman collections
-- `jq` - JSON processor (optional, for enhanced reporting)
+* `make help` - Display all available targets with descriptions
+* `make rf-check-tools` - Verify required tools are installed
+
+## Dependency Management
+
+* `make rf-deps` - Install all required dependencies automatically
+* `make rf-install-missing-tools` - Install only missing tools
+
+## OpenAPI Processing
+
+* `make rf-merge` - Merge DMTF YAML files into single OpenAPI spec
+* `make rf-validate` - Validate the merged OpenAPI specification
+* `make rf-generate` - Generate Go server code from OpenAPI spec
+* `make rf-auth` - Add Basic Auth security to OpenAPI spec
+* `make rf-metadata-generate` - Generate metadata.xml from DMTF schemas
+
+## Workflow Commands
+
+* `make rf-all` - Complete pipeline: merge → validate → generate → auth → metadata
+* `make rf-clean` - Remove all generated files
+
+## Testing
+
+* `make rf-integration-test` - Run Newman integration tests against mock server
+
+---
+
+# Development Workflow
+
+## Standard Development Process
+
+1. **Verify your environment:**
+```bash
+make rf-check-tools
+```
+
+2. **Install dependencies (if needed):**
+```bash
+make rf-deps
+```
+
+3. **Make changes to OpenAPI specs** (if adding/modifying endpoints):
+   - Edit YAML files in `dmtf/` directory
+   - Update `dmtf/openapi-reduced.yaml` to reference new schemas
+   - Follow DMTF Redfish schema format
+
+4. **Regenerate code:**
+
+```bash
+make rf-all
+```
+
+5. **Run tests:**
+
+```bash
+make rf-integration-test
+```
+
+## Individual Steps (Advanced)
+
+For granular control, run individual steps:
+
+```bash
+make rf-merge      # Step 1: Merge YAML files only
+make rf-validate   # Step 2: Validate merged spec only
+make rf-generate   # Step 3: Generate Go code only
+make rf-auth       # Step 4: Add authentication only
+```
+
+---
+
+# Integration Testing
+
+## Overview
+
+The Redfish integration tests perform **automated API-level testing** using Newman (Postman CLI) to validate DMTF Redfish specification compliance and prevent regressions.
+
+## Test Methodology
+
+* **Type:** Black-box HTTP API testing
+* **Framework:** Newman (Postman CLI)
+* **Test Data:** Mock WSMAN repository
+* **Port:** 8181 (configurable via `HTTP_PORT` environment variable)
+
+## Running Tests
+```bash
+cd redfish/openapi/infra
+make rf-integration-test
+```
+
+**Custom port:**
+
+HTTP_PORT=9090 make rf-integration-test
+
+## What Gets Tested
+
+### Endpoint Coverage
+* ✅ Service Root (`/redfish/v1/`)
+* ✅ OData Service Document (`/redfish/v1/odata`)
+* ✅ Metadata Document (`/redfish/v1/$metadata`)
+* ✅ Systems Collection (`/redfish/v1/Systems`)
+* ✅ Individual Systems (`/redfish/v1/Systems/{id}`)
+* ✅ Power Control Actions
+
+### Functional Coverage
+* ✅ **Authentication:** Public vs. protected endpoints with Basic Auth
+* ✅ **Power Actions:** On, ForceOff, ForceRestart, GracefulShutdown, PowerCycle
+* ✅ **Error Handling:** 400 (Bad Request), 401 (Unauthorized), 404 (Not Found), 405 (Method Not Allowed)
+* ✅ **DMTF Compliance:** OData headers, JSON structure, response formats
+* ✅ **Edge Cases:** Invalid IDs, malformed JSON, concurrent requests, caching
+
+## Test Execution Flow
 
 The test runner automatically:
-1. Builds the application from source to catch compilation errors
 
-2. Starts a test server on port 8181 (or $HTTP_PORT) with:
-   - Mock WSMAN repository (REDFISH_USE_MOCK=true)
-   - Test configuration with test credentials
-   - No TLS (simplified test environment)
+1. **Builds** the application from source
+2. **Starts** a test server with mock data (port 8181)
+3. **Waits** for server readiness (polls `/redfish/v1/`)
+4. **Executes** Newman test collection
+5. **Generates** test reports (CLI + JSON)
+6. **Cleans up** server process
 
-3. Waits for server readiness by polling the /redfish/v1/ endpoint
+## Test Reports
 
-4. Runs Newman (Postman CLI) against the test collection which validates:
-   - Public endpoints (service root, metadata, OData service document)`
-   - Protected endpoints with Basic Authentication`
-   - HTTP status codes, headers (OData-Version, Content-Type)`
-   - Response structure and required properties`
-   - Error handling (401, 404, 405, 400 responses)`
-   - Power control actions`
+Results are saved to:
+* **Console output:** Real-time test results
+* **JSON report:** `redfish/tests/postman/results/newman-report.json`
+* **Server logs:** `/tmp/redfish_test_server.log`
 
-5. Captures test results in both CLI and JSON formats
+## Troubleshooting
 
-6. Cleans up by stopping the server
+**Server fails to start:**
 
-**Test Coverage**:
-   - Redfish specification compliance (OData headers, JSON structure)
-   - Authentication/authorization (public vs. protected endpoints)
-   - CRUD operations on ComputerSystem resources
-   - Error scenarios (invalid IDs, malformed requests, wrong HTTP methods)
-   - Cross-cutting concerns (caching, concurrent requests, content negotiation)
+# Check logs
+```bash
+cat /tmp/redfish_test_server.log
+```
 
-Server logs are saved to `/tmp/redfish_test_server.log`
+# Verify port is available
+```bash
+lsof -i :8181
+```
 
+**Tests fail:**
+* Check server logs at `/tmp/redfish_test_server.log`
+* Verify Newman is installed: `newman --version`
+* Ensure port 8181 is not in use
 
+---
+
+# Additional Resources
+
+**Verify Installation:**
+```bash
+go version          # Should be 1.24+
+python3 --version   # Should be 3.x
+node --version      # Should be 16+
+newman --version    # Should show version number
+```
+
+**Install Newman:**
+```bash
+npm install -g newman
+npm install -g newman-reporter-htmlextra  # Optional: HTML reports
+```
