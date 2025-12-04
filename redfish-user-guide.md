@@ -11,7 +11,7 @@
      - [Installing Go](#installing-go)
      - [Installing curl](#installing-curl)
      - [Installing jq (Optional)](#installing-jq-optional)
-     - [Installing Redfish Tool (Optional)](#installing-redfish-tool-optional)
+     - [Installing Redfish Tool](#installing-redfish-tool)
 
 
 2. [Building the DMT Console Application](#building-the-dmt-console-application)
@@ -91,7 +91,7 @@ This document will help you:
 - Set up the development environment and install required tools
 - Build and configure the DMT Console application
 - Add and manage devices through the API
-- Test Redfish endpoints using curl commands
+- Test Redfish endpoints using curl commands or DMTF Redfish tool.
 - Troubleshoot common issues
 
 ### Document Structure
@@ -197,10 +197,10 @@ source ~/.bashrc
 
 # Verify installation
 go version
-
-```text
+```
 
 **Windows:**
+
 ```powershell
 # Download Go installer from https://go.dev/dl/
 # Download: go1.24.0.windows-amd64.msi
@@ -213,8 +213,7 @@ go version
 
 # Go will be installed to C:\Program Files\Go by default
 # PATH is automatically updated by the installer
-
-```text
+```
 
 ### Installing curl
 
@@ -223,10 +222,10 @@ go version
 sudo apt update
 sudo apt install curl -y
 curl --version
-
-```text
+```
 
 **Windows:**
+
 ```powershell
 # curl is pre-installed on Windows 10 (1803+) and Windows 11
 # Verify installation
@@ -238,8 +237,7 @@ choco install curl
 
 # Or install via winget:
 winget install curl.curl
-
-```text
+```
 
 ### Installing jq (Optional)
 
@@ -248,10 +246,10 @@ winget install curl.curl
 sudo apt update
 sudo apt install jq -y
 jq --version
-
-```text
+```
 
 **Windows:**
+
 ```powershell
 # Download jq from: https://stedolan.github.io/jq/download/
 # Download: jq-win64.exe
@@ -270,7 +268,7 @@ winget install jqlang.jq
 jq --version
 ```
 
-### Installing Redfish Tool (Optional)
+### Installing Redfish Tool
 
 The DMTF Redfish Tool is a Python-based command-line utility for interacting with Redfish services. It provides a more user-friendly interface compared to raw curl commands.
 
@@ -311,8 +309,7 @@ cd console
 # Verify you're in the correct directory
 ls -la
 # You should see directories like: cmd/, pkg/, internal/, config/, etc.
-
-```text
+```
 
 **Windows (PowerShell/CMD):**
 ```powershell
@@ -323,8 +320,7 @@ cd console
 # Verify you're in the correct directory
 dir
 # You should see directories like: cmd/, pkg/, internal/, config/, etc.
-
-```text
+```
 
 ## Build the Application
 
@@ -338,8 +334,7 @@ make build
 
 # Or manually with Go
 go build -o console ./cmd/app
-
-```text
+```
 
 **Windows (PowerShell):**
 ```powershell
@@ -348,15 +343,14 @@ cd C:\path\to\console
 
 # Build the application
 go build -o console.exe .\cmd\app
-
-```text
+```
 
 **Expected output:**
-```text
+
+```
 Building console application...
 Build successful: ./console (Linux) or .\console.exe (Windows)
-
-```text
+```
 
 ## Verify the Build
 
@@ -367,8 +361,7 @@ ls -lh ./console
 
 # Test the binary
 ./console --version
-
-```text
+```
 
 **Windows (PowerShell):**
 ```powershell
@@ -377,8 +370,7 @@ dir console.exe
 
 # Test the binary
 .\console.exe --version
-
-```text
+```
 
 ---
 
@@ -448,8 +440,7 @@ auth:
     responseType: "code"
     requireHttps: false
     strictDiscoveryDocumentValidation: true
-
-```text
+```
 
 **Key Configuration Parameters:**
 
@@ -496,54 +487,48 @@ auth:
 ```bash
 cd /path/to/console
 ./console
-
-```text
+```
 
 **Windows (PowerShell):**
 ```powershell
 cd C:\path\to\console
 .\console.exe
-
-```text
+```
 
 ### Start with custom configuration
 
 **Linux:**
 ```bash
 ./console --config /path/to/custom/config.yml
-
-```text
+```
 
 **Windows (PowerShell):**
 ```powershell
 .\console.exe --config C:\path\to\custom\config.yml
-
-```text
+```
 
 ### Start with custom port
 
 **Linux:**
 ```bash
 HTTP_PORT=9090 ./console
-
-```text
+```
 
 **Windows (PowerShell):**
 ```powershell
 $env:HTTP_PORT=9090
 .\console.exe
-
-```text
+```
 
 **Expected output:**
-```text
+
+```
 INFO[0000] Starting DMT Console application
 INFO[0000] Database connection established
 INFO[0000] Redfish API enabled on port 8181
 INFO[0000] Server listening on :8080
 INFO[0000] Redfish service ready at http://localhost:8181/redfish/v1
-
-```text
+```
 
 ## Verifying the Server
 
@@ -562,8 +547,7 @@ curl http://localhost:8181/redfish/v1
 #   "Name": "Root Service",
 #   ...
 # }
-
-```text
+```
 
 ---
 
@@ -598,8 +582,7 @@ curl -X POST http://localhost:8080/api/devices \
     "password": "P@ssw0rd",
     "use_tls": true
   }'
-
-```text
+```
 
 **Expected response:**
 ```json
@@ -611,8 +594,7 @@ curl -X POST http://localhost:8080/api/devices \
   "power_state": "On",
   "created_at": "2025-12-04T10:30:00Z"
 }
-
-```text
+```
 
 ## Verifying Device Addition
 
@@ -624,7 +606,7 @@ curl http://localhost:8080/api/devices \
   -H "Authorization: Bearer <your-jwt-token>"
 
 
-```text
+```
 
 ### Get specific device
 
@@ -634,14 +616,13 @@ curl http://localhost:8080/api/devices/{device-guid} \
   -H "Authorization: Bearer <your-jwt-token>"
 
 
-```text
+```
 
 ### Check device in Redfish
 
 ```bash
 curl http://localhost:8181/redfish/v1/Systems
-
-```text
+```
 
 You should see your device listed in the Systems collection.
 
@@ -657,8 +638,7 @@ Most Redfish endpoints require Basic Authentication. Use the credentials configu
 ```bash
 # Using curl with Basic Auth
 curl -u admin:password123 http://localhost:8181/redfish/v1/Systems
-
-```text
+```
 
 **Windows (PowerShell):**
 ```powershell
@@ -666,8 +646,7 @@ curl -u admin:password123 http://localhost:8181/redfish/v1/Systems
 curl.exe -u admin:password123 http://localhost:8181/redfish/v1/Systems
 
 # Note: Use 'curl.exe' to ensure Windows native curl is used instead of PowerShell alias
-
-```text
+```
 
 **Public endpoints (no authentication required):**
 - `/redfish` - Redfish version discovery
@@ -689,14 +668,12 @@ curl.exe -u admin:password123 http://localhost:8181/redfish/v1/Systems
 **Linux/macOS:**
 ```bash
 curl http://localhost:8181/redfish/v1 | jq
-
-```text
+```
 
 **Windows (PowerShell):**
 ```powershell
 curl.exe http://localhost:8181/redfish/v1 | jq
-
-```text
+```
 
 **Note for Windows users:** Use `curl.exe` instead of `curl` to ensure the native curl executable is used, as PowerShell has a `curl` alias for `Invoke-WebRequest`.
 
@@ -721,7 +698,7 @@ curl.exe http://localhost:8181/redfish/v1 | jq
   }
 }
 
-```text
+```
 
 **What to verify:**
 
@@ -743,7 +720,7 @@ curl.exe http://localhost:8181/redfish/v1 | jq
 ```bash
 curl http://localhost:8181/redfish/v1/odata | jq
 
-```text
+```
 
 **Expected Response:**
 ```json
@@ -768,7 +745,7 @@ curl http://localhost:8181/redfish/v1/odata | jq
   ]
 }
 
-```text
+```
 
 **What to verify:**
 
@@ -789,7 +766,7 @@ curl http://localhost:8181/redfish/v1/odata | jq
 ```bash
 curl http://localhost:8181/redfish/v1/\$metadata
 
-```text
+```
 
 **Expected Response:**
 ```xml
@@ -806,7 +783,7 @@ curl http://localhost:8181/redfish/v1/\$metadata
   </edmx:DataServices>
 </edmx:Edmx>
 
-```text
+```
 
 **What to verify:**
 
@@ -830,7 +807,7 @@ curl http://localhost:8181/redfish/v1/\$metadata
 ```bash
 curl -u admin:password123 http://localhost:8181/redfish/v1/Systems | jq
 
-```text
+```
 
 **Expected Response:**
 ```json
@@ -851,7 +828,7 @@ curl -u admin:password123 http://localhost:8181/redfish/v1/Systems | jq
   ]
 }
 
-```text
+```
 
 **What to verify:**
 
@@ -876,7 +853,7 @@ curl -u admin:password123 http://localhost:8181/redfish/v1/Systems | jq
 curl -u admin:password123 \
   http://localhost:8181/redfish/v1/Systems/device-guid-12345 | jq
 
-```text
+```
 
 **Expected Response:**
 ```json
@@ -931,7 +908,7 @@ curl -u admin:password123 \
   }
 }
 
-```text
+```
 
 **What to verify:**
 
@@ -972,10 +949,10 @@ curl -X POST \
 
   http://localhost:8181/redfish/v1/Systems/device-guid-12345/Actions/ComputerSystem.Reset
 
-```text
+```
 
 **Expected Response:**
-```text
+```
 HTTP/1.1 202 Accepted
 OData-Version: 4.0
 Content-Type: application/json
@@ -985,7 +962,7 @@ Content-Type: application/json
   "message": "Power action 'On' initiated successfully"
 }
 
-```text
+```
 
 #### Force Off
 
@@ -998,7 +975,7 @@ curl -X POST \
 
   http://localhost:8181/redfish/v1/Systems/device-guid-12345/Actions/ComputerSystem.Reset
 
-```text
+```
 
 #### Graceful Shutdown
 
@@ -1011,7 +988,7 @@ curl -X POST \
 
   http://localhost:8181/redfish/v1/Systems/device-guid-12345/Actions/ComputerSystem.Reset
 
-```text
+```
 
 #### Force Restart
 
@@ -1024,7 +1001,7 @@ curl -X POST \
 
   http://localhost:8181/redfish/v1/Systems/device-guid-12345/Actions/ComputerSystem.Reset
 
-```text
+```
 
 #### Power Cycle
 
@@ -1037,7 +1014,7 @@ curl -X POST \
 
   http://localhost:8181/redfish/v1/Systems/device-guid-12345/Actions/ComputerSystem.Reset
 
-```text
+```
 
 **What to verify:**
 
@@ -1064,7 +1041,7 @@ for system in $SYSTEMS; do
   echo "---"
 done
 
-```text
+```
 
 ### Use Case 2: Power On All Systems
 
@@ -1085,7 +1062,7 @@ for system in $SYSTEMS; do
   echo ""
 done
 
-```text
+```
 
 ### Use Case 3: Get System Inventory
 
@@ -1106,7 +1083,7 @@ curl -s -u admin:password123 \
     MemoryGB: .MemorySummary.TotalSystemMemoryGiB
   }'
 
-```text
+```
 
 ### Use Case 4: Graceful Shutdown All Systems
 
@@ -1127,7 +1104,7 @@ for system in $SYSTEMS; do
   echo ""
 done
 
-```text
+```
 
 ---
 
@@ -1165,7 +1142,7 @@ All errors follow the Redfish standard error format:
   }
 }
 
-```text
+```
 
 ### Example: Invalid Reset Type
 
@@ -1178,7 +1155,7 @@ curl -X POST \
 
   http://localhost:8181/redfish/v1/Systems/device-guid-12345/Actions/ComputerSystem.Reset
 
-```text
+```
 
 **Response:**
 ```json
@@ -1197,7 +1174,7 @@ curl -X POST \
   }
 }
 
-```text
+```
 
 ---
 
@@ -1375,7 +1352,7 @@ curl: (7) Failed to connect to localhost port 8181: Connection refused
   }
 }
 
-```text
+```
 
 **Solution:**
 
@@ -1396,7 +1373,7 @@ curl: (7) Failed to connect to localhost port 8181: Connection refused
   }
 }
 
-```text
+```
 
 **Solution:**
 
@@ -1417,7 +1394,7 @@ curl: (7) Failed to connect to localhost port 8181: Connection refused
   }
 }
 
-```text
+```
 
 **Solution:**
 
@@ -1443,7 +1420,7 @@ grep ERROR logs/console.log
 # View last 100 lines
 tail -n 100 logs/console.log
 
-```text
+```
 
 **Windows (PowerShell):**
 ```powershell
@@ -1456,7 +1433,7 @@ Select-String -Path logs\console.log -Pattern "ERROR"
 # View last 100 lines
 Get-Content logs\console.log -Tail 100
 
-```text
+```
 
 ## Port Conflicts
 
@@ -1473,7 +1450,7 @@ lsof -ti:8181 | xargs -r kill -9
 # Or use a different port
 HTTP_PORT=9090 ./console
 
-```text
+```
 
 **Windows (PowerShell):**
 ```powershell
@@ -1491,7 +1468,7 @@ taskkill /PID <PID> /F
 $env:HTTP_PORT=9090
 .\console.exe
 
-```text
+```
 
 ---
 
@@ -1546,14 +1523,14 @@ done
 echo ""
 echo "=== Health Check Complete ==="
 
-```text
+```
 
 Save as `redfish-health-check.sh`, make executable, and run:
 ```bash
 chmod +x redfish-health-check.sh
 ./redfish-health-check.sh
 
-```text
+```
 
 ---
 
