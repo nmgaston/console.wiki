@@ -13,13 +13,11 @@
      - [Installing jq (Optional)](#installing-jq-optional)
      - [Installing Redfish Tool](#installing-redfish-tool)
 
-
 2. [Building the DMT Console Application](#building-the-dmt-console-application)
 
    - [Clone the Repository](#clone-the-repository)
    - [Build the Application](#build-the-application)
    - [Verify the Build](#verify-the-build)
-
 
 3. [Configuring and Executing the DMT Console Application](#configuring-and-executing-the-dmt-console-application)
 
@@ -28,13 +26,11 @@
    - [Starting the Console Application](#starting-the-console-application)
    - [Verifying the Server](#verifying-the-server)
 
-
 4. [Adding a Device to the DMT Console](#adding-a-device-to-the-dmt-console)
 
    - [Device Requirements](#device-requirements)
    - [Adding a Device via API](#adding-a-device-via-api)
    - [Verifying Device Addition](#verifying-device-addition)
-
 
 5. [Using the Redfish API through curl commands](#using-the-redfish-api-through-curl-commands)
 
@@ -48,7 +44,6 @@
      - [Perform Power Actions](#perform-power-actions)
    - [Common Use Cases](#common-use-cases)
    - [Error Handling](#error-handling)
-
 
 6. [Using the Redfish API through DMTF Redfish Tool](#using-the-redfish-api-through-dmtf-redfish-tool)
 
@@ -66,13 +61,11 @@
    - [Advantages Over curl](#advantages-over-curl)
    - [Additional Resources](#additional-resources-1)
 
-
 7. [Troubleshooting](#troubleshooting)
 
    - [Common Issues](#common-issues)
    - [Server Logs](#server-logs)
    - [Port Conflicts](#port-conflicts)
-
 
 8. [Additional Resources](#additional-resources)
 
@@ -88,10 +81,10 @@ This guide provides comprehensive instructions for setting up, configuring, and 
 
 This document will help you:
 
-- Set up the development environment and install required tools
+- Set up the environment and install required tools
 - Build and configure the DMT Console application
 - Add and manage devices through the API
-- Test Redfish endpoints using curl commands or DMTF Redfish tool.
+- Test Redfish endpoints using curl commands or using DMTF Redfish tool.
 - Troubleshoot common issues
 
 ### Document Structure
@@ -118,8 +111,8 @@ graph TB
         B[curl]
         C[Redfish Tool]
 
-        B -.->|API Requests<br/>/redfish/v1| A
-        C -.->|API Requests<br/>/redfish/v1| A
+        B -.->|API Requests <br/>/redfish/v1/..| A
+        C -.->|API Requests <br/>/redfish/v1/..| A
     end
 
     subgraph "Managed Devices"
@@ -128,9 +121,9 @@ graph TB
         F[Intel AMT Device N]
     end
 
-    A -->|Manages| D
-    A -->|Manages| E
-    A -->|Manages| F
+    A -->|API Requests <br/> WS-MAN API| D
+    A -->|API Requests <br/> WS-MAN API| E
+    A -->|API Requests <br/> WS-MAN API| F
 
     style A fill:#4CAF50,stroke:#333,stroke-width:2px,color:#fff
     style B fill:#2196F3,stroke:#333,stroke-width:2px,color:#fff
@@ -167,15 +160,10 @@ The following tools are required to build and test the DMT Console Redfish imple
 | Tool | Version | Purpose |
 |------|---------|---------|
 | Go | 1.24+ | Build the Console application |
-| curl | Latest | Test HTTP API endpoints |
 | Git | Latest | Clone repository |
-
-**Optional Tools:**
-
-| Tool | Purpose |
-|------|---------|
-| jq | Pretty-print JSON responses |
-| Redfish Tool | Alternative tool for testing Redfish API endpoints |
+| curl | Latest | Test HTTP API endpoints |
+| Redfish Tool | Latest | Alternative tool for testing Redfish API endpoints |
+| jq | Latest | Pretty-print JSON responses |
 
 ## Tool Installation
 
@@ -201,14 +189,14 @@ go version
 
 **Windows:**
 
-```powershell
+```bash
 # Download Go installer from https://go.dev/dl/
 # Download: go1.24.0.windows-amd64.msi
 
 # Run the MSI installer (double-click or use command line)
 msiexec /i go1.24.0.windows-amd64.msi /quiet
 
-# Verify installation (open new PowerShell/CMD window)
+# Verify installation (open new Windows Terminal window)
 go version
 
 # Go will be installed to C:\Program Files\Go by default
@@ -226,7 +214,7 @@ curl --version
 
 **Windows:**
 
-```powershell
+```bash
 # curl is pre-installed on Windows 10 (1803+) and Windows 11
 # Verify installation
 curl --version
@@ -250,7 +238,7 @@ jq --version
 
 **Windows:**
 
-```powershell
+```bash
 # Download jq from: https://stedolan.github.io/jq/download/
 # Download: jq-win64.exe
 
@@ -282,9 +270,9 @@ pip install redfishtool
 redfishtool --version
 ```
 
-**Windows (PowerShell):**
+**Windows (Windows Terminal):**
 
-```powershell
+```bash
 # Install via pip
 pip install redfishtool
 
@@ -311,8 +299,8 @@ ls -la
 # You should see directories like: cmd/, pkg/, internal/, config/, etc.
 ```
 
-**Windows (PowerShell/CMD):**
-```powershell
+**Windows (Windows Terminal):**
+```bash
 # Clone the DMT Console repository
 git clone https://github.com/nmgaston/console.git
 cd console
@@ -336,8 +324,8 @@ make build
 go build -o console ./cmd/app
 ```
 
-**Windows (PowerShell):**
-```powershell
+**Windows (Windows Terminal):**
+```bash
 # Navigate to the project root
 cd C:\path\to\console
 
@@ -363,8 +351,8 @@ ls -lh ./console
 ./console --version
 ```
 
-**Windows (PowerShell):**
-```powershell
+**Windows (Windows Terminal):**
+```bash
 # Check the binary exists
 dir console.exe
 
@@ -489,8 +477,8 @@ cd /path/to/console
 ./console
 ```
 
-**Windows (PowerShell):**
-```powershell
+**Windows (Windows Terminal):**
+```bash
 cd C:\path\to\console
 .\console.exe
 ```
@@ -502,8 +490,8 @@ cd C:\path\to\console
 ./console --config /path/to/custom/config.yml
 ```
 
-**Windows (PowerShell):**
-```powershell
+**Windows (Windows Terminal):**
+```bash
 .\console.exe --config C:\path\to\custom\config.yml
 ```
 
@@ -514,8 +502,8 @@ cd C:\path\to\console
 HTTP_PORT=9090 ./console
 ```
 
-**Windows (PowerShell):**
-```powershell
+**Windows (Windows Terminal):**
+```bash
 $env:HTTP_PORT=9090
 .\console.exe
 ```
@@ -640,8 +628,8 @@ Most Redfish endpoints require Basic Authentication. Use the credentials configu
 curl -u admin:password123 http://localhost:8181/redfish/v1/Systems
 ```
 
-**Windows (PowerShell):**
-```powershell
+**Windows (Windows Terminal):**
+```bash
 # Using curl with Basic Auth
 curl.exe -u admin:password123 http://localhost:8181/redfish/v1/Systems
 
@@ -670,8 +658,8 @@ curl.exe -u admin:password123 http://localhost:8181/redfish/v1/Systems
 curl http://localhost:8181/redfish/v1 | jq
 ```
 
-**Windows (PowerShell):**
-```powershell
+**Windows (Windows Terminal):**
+```bash
 curl.exe http://localhost:8181/redfish/v1 | jq
 ```
 
@@ -1422,8 +1410,8 @@ tail -n 100 logs/console.log
 
 ```
 
-**Windows (PowerShell):**
-```powershell
+**Windows (Windows Terminal):**
+```bash
 # Real-time log monitoring
 Get-Content logs\console.log -Wait -Tail 50
 
@@ -1452,8 +1440,8 @@ HTTP_PORT=9090 ./console
 
 ```
 
-**Windows (PowerShell):**
-```powershell
+**Windows (Windows Terminal):**
+```bash
 # Find process using port 8181
 Get-NetTCPConnection -LocalPort 8181 | Select-Object -Property OwningProcess
 
