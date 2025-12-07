@@ -3,44 +3,53 @@
 <details>
 <summary>Table of Contents</summary>
 
-1. [Prerequisites](#prerequisites)
+1. [Introduction](#introduction)
+
+   - [Purpose](#purpose)
+   - [Document Structure](#document-structure)
+   - [Setup Overview](#setup-overview)
+
+2. [Prerequisites](#prerequisites)
 
    - [System Requirements](#system-requirements)
    - [Required Tools](#required-tools)
    - [Tool Installation](#tool-installation)
      - [Installing Go](#installing-go)
      - [Installing curl](#installing-curl)
-     - [Installing jq ](#installing-jq)
+     - [Installing jq](#installing-jq)
      - [Installing Redfish Tool](#installing-redfish-tool)
 
-2. [Building the DMT Console Application](#building-the-dmt-console-application)
+3. [Building the DMT Console Application](#building-the-dmt-console-application)
 
    - [Clone the Repository](#clone-the-repository)
    - [Build the Application](#build-the-application)
    - [Verify the Build](#verify-the-build)
 
-3. [Configuring and Executing the DMT Console Application](#configuring-and-executing-the-dmt-console-application)
+4. [Configuring and Executing the DMT Console Application](#configuring-and-executing-the-dmt-console-application)
 
    - [Starting the Console Application](#starting-the-console-application)
    - [Verifying the Server](#verifying-the-server)
 
-4. [Adding a Device to the DMT Console](#adding-a-device-to-the-dmt-console)
+5. [Adding a Device to the DMT Console](#adding-a-device-to-the-dmt-console)
 
    - [Device Requirements](#device-requirements)
-   - [Create and Export ACM Profile](#create-and-export-acm-profile)
+   - [Create and Export Activation Profiles](#create-and-export-activation-profiles)
      - [Overview](#overview)
      - [Step 1: Configure Environment Variables](#step-1-configure-environment-variables)
      - [Step 2: Log in to the Console](#step-2-log-in-to-the-console)
      - [Step 3: Verify Authentication](#step-3-verify-authentication)
-     - [Step 4: Create a Domain](#step-4-create-a-domain)
-     - [Step 5: Create an ACM Profile](#step-5-create-an-acm-profile)
-     - [Step 6: Export the Profile](#step-6-export-the-profile)
+     - [Step 4A: CCM Profile Creation (Recommended)](#step-4a-ccm-profile-creation-recommended)
+       - [Step 4A.1: Create a CCM Profile](#step-4a1-create-a-ccm-profile)
+     - [Step 4B: ACM Profile Creation (Enterprise)](#step-4b-acm-profile-creation-enterprise)
+       - [Step 4B.1: Create a Domain](#step-4b1-create-a-domain)
+       - [Step 4B.2: Create an ACM Profile](#step-4b2-create-an-acm-profile)
+     - [Step 5: Export the Profile](#step-5-export-the-profile)
      - [Troubleshooting Profile Creation](#troubleshooting-profile-creation)
      - [Next Steps](#next-steps)
    - [Adding a Device via API](#adding-a-device-via-api)
    - [Verifying Device Addition](#verifying-device-addition)
 
-5. [Using the Redfish API through DMTF Redfish Tool](#using-the-redfish-api-through-dmtf-redfish-tool)
+6. [Using the Redfish API through DMTF Redfish Tool](#using-the-redfish-api-through-dmtf-redfish-tool)
 
    - [About DMTF Redfish Tool](#about-dmtf-redfish-tool)
    - [Basic Usage](#basic-usage)
@@ -55,19 +64,19 @@
    - [Advantages Over curl](#advantages-over-curl)
    - [Additional Resources](#additional-resources-1)
 
-6. [Using the Redfish API through curl commands](#using-the-redfish-api-through-curl-commands)
+7. [Using the Redfish API through curl commands](#using-the-redfish-api-through-curl-commands)
 
    - [Authentication](#authentication)
    - [Testing Redfish Endpoints](#testing-redfish-endpoints)
    - [Common Use Cases](#common-use-cases)
    - [Error Handling](#error-handling)
 
-7. [Troubleshooting](#troubleshooting)
+8. [Troubleshooting](#troubleshooting)
 
    - [Common Issues](#common-issues)
    - [Port Conflicts](#port-conflicts)
 
-8. [Additional Resources](#additional-resources)
+9. [Additional Resources](#additional-resources)
 
 </details>
 
@@ -292,6 +301,7 @@ redfishtool -V
 ### Clone the Repository
 
 **Linux:**
+
 ```bash
 # Clone the DMT Console repository
 git clone https://github.com/nmgaston/console.git
@@ -452,29 +462,54 @@ To add a device to the DMT Console, ensure:
 - You have device credentials (username/password)
 - AMT firmware version is supported (typically 11.x or higher)
 
-### Create and Export ACM Profile
+### Create and Export Activation Profiles
 
 #### Overview
 
-Before you can add and activate Intel AMT devices in ACM (Admin Control Mode), you must create and export an ACM profile. This profile contains the configuration and security certificates needed for device activation.
+Before you can add and activate Intel AMT devices, you must create an activation profile. The DMT Console supports two activation modes:
 
-**What is ACM?** Admin Control Mode provides enterprise-grade security with certificate-based authentication for Intel AMT devices. It requires a valid provisioning certificate from a trusted Certificate Authority.
+**CCM (Client Control Mode) - Recommended for Getting Started:**
+
+- Password-based authentication
+- Simpler setup process
+- No provisioning certificate required
+- Ideal for testing, smaller deployments, and quick setup
+- Requires user consent for remote operations
+
+**ACM (Admin Control Mode) - For Enterprise Production:**
+
+- Certificate-based authentication
+- Enterprise-grade security
+- Requires valid provisioning certificate from trusted Certificate Authority
+- Enables unattended remote management
+- Suitable for production enterprise environments
+
+> **Recommendation:** Start with CCM profile creation for easier setup. Switch to ACM when you need enterprise-grade security and unattended remote management.
 
 **Prerequisites:**
+
 - DMT Console must be running
-- Valid provisioning certificate (.pfx file) - see [ACM Activation What You'll Need](https://device-management-toolkit.github.io/docs/2.29/GetStarted/Enterprise/createProfileACM/#what-youll-need)
 - Admin credentials for the console
+- **For ACM only:** Valid provisioning certificate (.pfx file) - see [ACM Activation What You'll Need](https://device-management-toolkit.github.io/docs/2.29/GetStarted/Enterprise/createProfileACM/#what-youll-need)
 
 **Workflow Overview:**
 
-This section describes the complete workflow for creating and exporting an ACM profile, following the procedures documented in [Create Profiles - ACM Activation](<https://device-management-toolkit.github.io/docs/2.29/GetStarted/Enterprise/createProfileACM/>) and [Export Profile](<https://device-management-toolkit.github.io/docs/2.29/GetStarted/Enterprise/exportProfile/>). The workflow uses APIs described in [Remote Provisioning Server](<https://device-management-toolkit.github.io/docs/2.29/APIs/indexRPS/>) and [Management Provisioning Server](<https://device-management-toolkit.github.io/docs/2.29/APIs/indexMPS/>).
+This section describes the complete workflow for creating activation profiles, following the procedures documented in [Create Profiles - ACM Activation](<https://device-management-toolkit.github.io/docs/2.29/GetStarted/Enterprise/createProfileACM/>), [Create Profiles - CCM Activation](<https://device-management-toolkit.github.io/docs/2.29/GetStarted/Enterprise/createProfileCCM/>), and [Export Profile](<https://device-management-toolkit.github.io/docs/2.29/GetStarted/Enterprise/exportProfile/>). The workflow uses APIs described in [Remote Provisioning Server](<https://device-management-toolkit.github.io/docs/2.29/APIs/indexRPS/>) and [Management Provisioning Server](<https://device-management-toolkit.github.io/docs/2.29/APIs/indexMPS/>).
+
+**Common Steps (All Profiles):**
 
 1. **Configure environment variables** - Set up connection and authentication parameters
 2. **Log in to console** - Authenticate and obtain JWT token
 3. **Verify authentication** - Confirm successful login
-4. **Create domain** - Upload provisioning certificate and create domain profile
-5. **Create ACM profile** - Configure activation settings and device policies
-6. **Export profile** - Generate encrypted profile file for device activation
+
+**Choose Your Activation Mode:**
+
+- **Step 4A: [CCM Profile Creation](#step-4a-ccm-profile-creation-recommended)** (Recommended) - 1 step to create profile
+- **Step 4B: [ACM Profile Creation](#step-4b-acm-profile-creation-enterprise)** (Enterprise) - 2 steps to create domain and profile
+
+**Final Common Step:**
+
+5. **Export the profile** - Generate encrypted YAML file for device activation (same for both CCM and ACM)
 
 > **NOTE:** The reference commands are provided for Linux-based systems. For Windows platforms, adapt the environment variable syntax using PowerShell conventions (e.g., `$env:VARIABLE_NAME="value"`).
 
@@ -496,26 +531,59 @@ export ADMIN_USERNAME=<admin-user-name>   # Console admin username
 export ADMIN_PASSWORD=<admin-password>    # Console admin password
 ```
 
-**Provisioning Certificate:**
+**Profile Configuration:**
+
+```bash
+export PROFILE_NAME=<profile-name>        # Profile name (e.g., ccmProfile or acmProfile)
+export AMT_PASSWORD=<amt-device-password> # AMT admin password for activated devices
+```
+
+**For ACM Only - Provisioning Certificate:**
 
 ```bash
 export PROVISIONING_CERT_PATH=<path/to/provisioning/certificate.pfx>  # Path to .pfx certificate file
 export PROVISIONING_CERT_PASSWORD=<provisioning-cert-password>        # Certificate password
-```
-
-**Domain and Profile Configuration:**
-
-```bash
 export DOMAIN_NAME=<domain-name>          # Domain identifier (e.g., vprodemo)
 export DOMAIN_SUFFIX=<domain-suffix>      # Domain suffix (e.g., vprodemo.com) - must be unique per tenant
-export PROFILE_NAME=<profile-name>        # ACM profile name (e.g., acmProfile)
+export MEBX_PASSWORD=<mebx-password>      # MEBx password for BIOS extension
 ```
 
-**Device Credentials (for activation):**
+**Example Configuration for CCM:**
 
 ```bash
-export AMT_PASSWORD=<amt-device-password> # AMT admin password for activated devices
-export MEBX_PASSWORD=<mebx-password>      # MEBx password for BIOS extension
+export HTTP_HOST=localhost
+export HTTP_PORT=8181
+export ADMIN_USERNAME=admin
+export ADMIN_PASSWORD=Password@123
+export PROFILE_NAME=ccmProfile
+export AMT_PASSWORD=Password@123
+```
+
+**Example Configuration for ACM:**
+
+```bash
+export HTTP_HOST=localhost
+export HTTP_PORT=8181
+export ADMIN_USERNAME=admin
+export ADMIN_PASSWORD=Password@123
+export PROFILE_NAME=acmProfile
+export AMT_PASSWORD=Password@123
+export PROVISIONING_CERT_PATH=~/certificate.pfx
+export PROVISIONING_CERT_PASSWORD=Password@123
+export DOMAIN_NAME=test-vprodemo
+export DOMAIN_SUFFIX=test-vprodemo.com
+export MEBX_PASSWORD=Password@123
+```
+
+**Windows (PowerShell) Example for CCM:**
+
+```powershell
+$env:HTTP_HOST="localhost"
+$env:HTTP_PORT="8181"
+$env:ADMIN_USERNAME="admin"
+$env:ADMIN_PASSWORD="Password@123"
+$env:PROFILE_NAME="ccmProfile"
+$env:AMT_PASSWORD="Password@123"
 ```
 
 #### Step 2: Log in to the Console
@@ -582,7 +650,114 @@ HTTP Response Code: 200
 - Response contains device statistics (counts may be 0 if no devices are added yet)
 - If you receive HTTP **401** (Unauthorized), the token is invalid - re-run the login command
 
-#### Step 4: Create a Domain
+---
+
+### Step 4A: CCM Profile Creation (Recommended)
+
+This simpler workflow is ideal for getting started, testing, and smaller deployments.
+
+#### Step 4A.1: Create a CCM Profile
+
+**Purpose:** Create a CCM activation profile with device configuration settings for password-based authentication.
+
+**What this does:** Defines the activation mode (CCM), security settings, remote management features, and device credentials that will be applied when activating devices with this profile. Unlike ACM, CCM uses password-based authentication without requiring certificates.
+
+**Key Profile Settings:**
+
+- **Activation Mode**: `ccmactivate` - Enables Client Control Mode with password-based security
+- **Credentials**: AMT password for device administration (no MEBx password needed for CCM)
+- **Network**: DHCP and IP synchronization enabled
+- **Remote Features**: KVM (Remote Desktop), SOL (Serial Over LAN), IDER (Remote Media) enabled
+- **TLS Mode**: null - CCM doesn't require TLS configuration
+- **User Consent**: All - requires user presence/consent for remote operations (more restrictive than ACM)
+
+**Profile Parameters Explained:**
+
+- `profileName`: Identifier for this profile
+- `activation`: Set to "ccmactivate" for CCM mode
+- `amtPassword`: Admin password for Intel AMT (will be set on activated devices)
+- `mebxPassword`: Set to null for CCM (not used in this mode)
+- `dhcpEnabled`: Use DHCP for network configuration (recommended)
+- `tlsMode`: null - TLS not configured for CCM
+- `tlsSigningAuthority`: null - No certificate authority needed for CCM
+- `kvmEnabled`, `solEnabled`, `iderEnabled`: Enable remote management features
+- `userConsent`: "All" requires user consent for remote operations (enhances security)
+
+```bash
+curl -sk -w "\nHTTP Response Code: %{http_code}\n" -X POST \
+  "https://$HTTP_HOST:$HTTP_PORT/api/v1/admin/profiles" \
+  -H "Authorization: Bearer $JWT_TOKEN" \
+  -H "Content-Type: application/json" \
+  --data-raw '{"profileName":"'$PROFILE_NAME'",\
+"activation":"ccmactivate",\
+"generateRandomPassword":false,\
+"amtPassword":"'$AMT_PASSWORD'",\
+"generateRandomMEBxPassword":false,\
+"mebxPassword":null,\
+"dhcpEnabled":true,\
+"ipSyncEnabled":true,\
+"localWifiSyncEnabled":false,\
+"ciraConfigName":null,\
+"ieee8021xProfileName":null,\
+"wifiConfigs":[],\
+"tlsMode":null,\
+"tlsSigningAuthority":null,\
+"version":"",\
+"userConsent":"All",\
+"iderEnabled":true,\
+"kvmEnabled":true,\
+"solEnabled":true,\
+"uefiWifiSyncEnabled":false,\
+"tags":[]}'
+```
+
+**Expected Response:**
+
+```json
+{
+  "profileName": "ccmProfile",
+  "activation": "ccmactivate",
+  "amtPassword": "P@ssw0rd",
+  "mebxPassword": null,
+  "generateRandomPassword": false,
+  "generateRandomMEBxPassword": false,
+  "dhcpEnabled": true,
+  "ipSyncEnabled": true,
+  "tlsMode": null,
+  "tlsSigningAuthority": null,
+  "userConsent": "All",
+  "iderEnabled": true,
+  "kvmEnabled": true,
+  "solEnabled": true,
+  "tenantId": "00000000-0000-0000-0000-000000000000"
+}
+HTTP Response Code: 201
+```
+
+**Verify Success:**
+
+- HTTP Response Code should be **201** (Created)
+- Profile is created with all specified settings
+- Profile name matches `$PROFILE_NAME`
+- Activation mode is set to "ccmactivate"
+- `tlsMode` and `tlsSigningAuthority` are null (CCM doesn't use certificates)
+
+**Key Advantages of CCM:**
+
+- ✅ No domain or provisioning certificate required
+- ✅ Simpler setup process (1 step vs. 2 steps for ACM, plus common export)
+- ✅ Quick to get started
+- ✅ Ideal for development and testing
+
+**Note:** CCM requires user consent for remote operations. For unattended remote management, use [Step 4B: ACM Profile Creation](#step-4b-acm-profile-creation-enterprise) instead.
+
+---
+
+### Step 4B: ACM Profile Creation (Enterprise)
+
+This workflow provides enterprise-grade security with certificate-based authentication and supports unattended remote management.
+
+#### Step 4B.1: Create a Domain
 
 **Purpose:** Upload your provisioning certificate to the console and associate it with a domain.
 
@@ -642,7 +817,7 @@ HTTP Response Code: 201
 - **Certificate not found**: Verify `PROVISIONING_CERT_PATH` points to a valid .pfx file
 - **Invalid certificate password**: Verify `PROVISIONING_CERT_PASSWORD` is correct
 
-#### Step 5: Create an ACM Profile
+#### Step 4B.2: Create an ACM Profile
 
 **Purpose:** Create an ACM activation profile with device configuration settings.
 
@@ -726,18 +901,27 @@ HTTP Response Code: 201
 - Profile name matches `$PROFILE_NAME`
 - Activation mode is set to "acmactivate"
 
-#### Step 6: Export the Profile
+---
+
+### Step 5: Export the Profile
 
 **Purpose:** Generate an encrypted profile file that can be used to activate Intel AMT devices.
 
-**What this does:** Exports the ACM profile along with the domain certificate into an encrypted YAML file. This file contains all the configuration and security credentials needed for device activation. The profile is encrypted for security, and you'll receive an encryption key that must be used to decrypt the profile during device activation.
+**What this does:** Exports the profile (CCM or ACM) into an encrypted YAML file. For ACM profiles, this includes the domain certificate. This file contains all the configuration and security credentials needed for device activation. The profile is encrypted for security, and you'll receive an encryption key that must be used to decrypt the profile during device activation.
 
 **Important:** Store the encryption key securely - you'll need it to activate devices using this profile.
 
+**Command:**
+
 ```bash
-# Export profile and extract content, filename, and encryption key
+# For ACM profiles (includes domain parameter)
 RESPONSE=$(curl -sk -w "\n%{http_code}" \
   "https://$HTTP_HOST:$HTTP_PORT/api/v1/admin/profiles/export/$PROFILE_NAME?domainName=$DOMAIN_NAME" \
+  -H "Authorization: Bearer $JWT_TOKEN")
+
+# For CCM profiles (no domain parameter needed)
+RESPONSE=$(curl -sk -w "\n%{http_code}" \
+  "https://$HTTP_HOST:$HTTP_PORT/api/v1/admin/profiles/export/$PROFILE_NAME" \
   -H "Authorization: Bearer $JWT_TOKEN")
 
 # Extract HTTP response code
@@ -764,14 +948,15 @@ Encryption Key: OpytsKVO+sQ2EkNAl9ju6aUAnq3ZmBqn
 **Verify Success:**
 
 - HTTP Response Code should be **200** (OK)
-- Profile file is created (e.g., `testAcmProfile.yaml`) - typically 10-15KB in size
+- Profile file is created (e.g., `ccmProfile.yaml` or `acmProfile.yaml`) - typically 10-15KB in size
 - Encryption key is displayed (32-character alphanumeric string)
 - File contains base64-encoded encrypted content
 
 **What's in the exported file:**
 
-- ACM profile configuration (activation mode, passwords, features)
-- Domain information and provisioning certificate
+- Profile configuration (activation mode, passwords, features)
+- For ACM: Domain information and provisioning certificate
+- For CCM: Password-based authentication settings
 - All settings encrypted for security
 - Can be used with RPC (Remote Provisioning Client) for device activation
 
@@ -806,15 +991,17 @@ Encryption Key: OpytsKVO+sQ2EkNAl9ju6aUAnq3ZmBqn
 
 #### Next Steps
 
-After successfully creating and exporting your ACM profile, you can:
+After successfully creating your activation profile (CCM or ACM), you can:
 
-1. **Activate Devices:** Use the exported profile file with RPC (Remote Provisioning Client) to activate Intel AMT devices. See [ACM Device Activation Guide](https://device-management-toolkit.github.io/docs/2.29/GetStarted/Enterprise/activationACM/)
+1. **Activate Devices:** Use RPC (Remote Provisioning Client) to activate Intel AMT devices
+   - [CCM Device Activation Guide](https://device-management-toolkit.github.io/docs/2.29/GetStarted/Enterprise/activationCCM/)
+   - [ACM Device Activation Guide](https://device-management-toolkit.github.io/docs/2.29/GetStarted/Enterprise/activationACM/)
 
 2. **Add Devices to Console:** Once devices are activated, add them to the console for management. See [Adding a Device via API](#adding-a-device-via-api) below
 
 3. **Manage Devices:** Use the Redfish API to perform remote operations on activated devices (power control, KVM, SOL, etc.)
 
-**Security Reminder:** Store the encryption key and exported profile file securely. These contain sensitive credentials and certificates for your Intel AMT infrastructure.
+---
 
 ### Adding a Device via API
 
