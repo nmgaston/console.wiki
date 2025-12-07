@@ -47,7 +47,9 @@
      - [Troubleshooting Profile Creation](#troubleshooting-profile-creation)
      - [Next Steps](#next-steps)
    - [Adding a Device via API](#adding-a-device-via-api)
-   - [Verifying Device Addition](#verifying-device-addition)
+     - [Add a Device](#add-a-device)
+     - [List All Devices](#list-all-devices)
+     - [Get Specific Device Details](#get-specific-device-details)
 
 6. [Using the Redfish API through DMTF Redfish Tool](#using-the-redfish-api-through-dmtf-redfish-tool)
 
@@ -994,8 +996,7 @@ Encryption Key: OpytsKVO+sQ2EkNAl9ju6aUAnq3ZmBqn
 After successfully creating your activation profile (CCM or ACM), you can:
 
 1. **Activate Devices:** Use RPC (Remote Provisioning Client) to activate Intel AMT devices
-   - [CCM Device Activation Guide](https://device-management-toolkit.github.io/docs/2.29/GetStarted/Enterprise/activationCCM/)
-   - [ACM Device Activation Guide](https://device-management-toolkit.github.io/docs/2.29/GetStarted/Enterprise/activationACM/)
+   - [Device Activation Guide](https://device-management-toolkit.github.io/docs/2.29/GetStarted/Enterprise/activateDevice/)
 
 2. **Add Devices to Console:** Once devices are activated, add them to the console for management. See [Adding a Device via API](#adding-a-device-via-api) below
 
@@ -1005,58 +1006,165 @@ After successfully creating your activation profile (CCM or ACM), you can:
 
 ### Adding a Device via API
 
-#### Using curl
+**Purpose:** Add an activated Intel AMT device to the DMT Console for management.
+
+**What this does:** Registers an activated device with the console by providing its connection details and credentials. Once added, the device can be managed through the Redfish API and console interface. The device must be already activated using either CCM or ACM profile before adding it to the console.
+
+**Prerequisites:**
+
+- Device must be activated with Intel AMT (using CCM or ACM profile)
+- Device must be network accessible from the console
+- Valid JWT token from [Step 2: Log in to the Console](#step-2-log-in-to-the-console)
+- Device AMT credentials (same as `$AMT_PASSWORD` used during profile creation)
+
+**Configure Device Variables:**
 
 ```bash
-# Add a new device
-curl -X POST http://localhost:8080/api/devices \
-
-  -H "Content-Type: application/json" \
-  -H "Authorization: Bearer <your-jwt-token>" \
-  -d '{
-
-    "guid": "device-guid-12345",
-    "hostname": "amt-device.local",
-    "ip_address": "192.168.1.100",
-    "port": 16992,
-    "username": "admin",
-    "password": "P@ssw0rd",
-    "use_tls": true
-  }'
+export DEVICE_HOSTNAME=<device-hostname-or-ip>    # Device hostname or IP address
+export DEVICE_FRIENDLY_NAME=<friendly-name>       # Descriptive name for the device
+export DEVICE_USERNAME=admin                      # AMT username (typically 'admin')
+export DEVICE_PASSWORD=<amt-password>             # AMT password (same as profile AMT password)
+export USE_TLS=true                               # Use TLS for secure connection
+export ALLOW_SELF_SIGNED=true                     # Allow self-signed certificates
 ```
 
-**Expected response:**
+**Example Configuration:**
+
+```bash
+export DEVICE_HOSTNAME=1.2.3.4
+export DEVICE_FRIENDLY_NAME="Conference Room Device"
+export DEVICE_USERNAME=admin
+export DEVICE_PASSWORD=Password@123
+export USE_TLS=true
+export ALLOW_SELF_SIGNED=true
+```
+
+#### Add a Device
+
+```bash
+curl -sk -w "\nHTTP Response Code: %{http_code}\n" -X POST \
+  "https://$HTTP_HOST:$HTTP_PORT/api/v1/devices" \
+  -H "Accept: application/json, text/plain, */*" \
+  -H "Authorization: Bearer $JWT_TOKEN" \
+  -H "Content-Type: application/json" \
+  --data-raw '{"hostname":"'$DEVICE_HOSTNAME'",\
+"friendlyName":"'$DEVICE_FRIENDLY_NAME'",\
+"username":"'$DEVICE_USERNAME'",\
+"password":"'$DEVICE_PASSWORD'",\
+"tenantId":"",\
+"useTLS":'$USE_TLS',\
+"allowSelfSigned":'$ALLOW_SELF_SIGNED',\
+"tags":[]}'
+```
+
+**Expected Response:**
 
 ```json
 {
-  "guid": "device-guid-12345",
-  "hostname": "amt-device.local",
-  "ip_address": "192.168.1.100",
-  "connection_status": "connected",
-  "power_state": "On",
-  "created_at": "2025-12-04T10:30:00Z"
+  "guid": "4c4c4544-004a-3510-8047-b8c04f563432",
+  "hostname": "1.2.3.4",
+  "tags": [],
+  "connectionStatus": true,
+  "mpsInstance": "mps-instance-1",
+  "deviceInfo": {
+    "fwVersion": "16.1.25",
+    "fwBuild": "3347",
+    "fwSku": "16392",
+    "currentMode": "acm",
+    "features": "KVM, SOL, IDER",
+    "ipAddress": "1.2.3.4"
+  },
+  "username": "admin",
+  "useTLS": true,
+  "allowSelfSigned": true,
+  "tenantId": ""
 }
+HTTP Response Code: 200
 ```
 
-### Verifying Device Addition
+**Verify Success:**
 
-#### List all devices
+- HTTP Response Code should be **200** (OK)
+- Response contains a `guid` field (unique device identifier)
+- `connectionStatus` is `true` (device is connected)
+- `deviceInfo` shows firmware version and current mode (ccm or acm)
+- Device appears in the console's device list
+
+**Common Issues:**
+
+- **HTTP 400** "Device already exists": Device with this hostname is already registered
+- **Connection failed**: Verify device is network accessible and AMT credentials are correct
+- **TLS errors**: Set `allowSelfSigned` to `true` for devices with self-signed certificates
+
+#### List All Devices
+
+**Purpose:** Retrieve a list of all devices registered in the console.
 
 ```bash
-curl http://localhost:8080/api/devices \
-
-  -H "Authorization: Bearer <your-jwt-token>"
-
-
+curl -sk -w "\nHTTP Response Code: %{http_code}\n" \
+  "https://$HTTP_HOST:$HTTP_PORT/api/v1/devices" \
+  -H "Authorization: Bearer $JWT_TOKEN"
 ```
 
-### Get specific device
+**Expected Response:**
+
+```json
+[
+  {
+    "guid": "4c4c4544-004a-3510-8047-b8c04f563432",
+    "hostname": "1.2.3.4",
+    "friendlyName": "Conference Room Device",
+    "connectionStatus": true,
+    "mpsInstance": "mps-instance-1"
+  }
+]
+HTTP Response Code: 200
+```
+
+#### Get Specific Device Details
+
+**Purpose:** Retrieve detailed information about a specific device.
+
+**Configure Device GUID:**
 
 ```bash
-curl http://localhost:8080/api/devices/{device-guid} \
+export DEVICE_GUID=<device-guid>  # GUID from device list or add response
+```
 
-  -H "Authorization: Bearer <your-jwt-token>"
+**Get Device:**
 
+```bash
+curl -sk -w "\nHTTP Response Code: %{http_code}\n" \
+  "https://$HTTP_HOST:$HTTP_PORT/api/v1/devices/$DEVICE_GUID" \
+  -H "Authorization: Bearer $JWT_TOKEN"
+```
+
+**Expected Response:**
+
+```json
+{
+  "guid": "4c4c4544-004a-3510-8047-b8c04f563432",
+  "hostname": "1.2.3.4",
+  "friendlyName": "Conference Room Device",
+  "tags": [],
+  "connectionStatus": true,
+  "mpsInstance": "mps-instance-1",
+  "deviceInfo": {
+    "fwVersion": "16.1.25",
+    "fwBuild": "3347",
+    "fwSku": "16392",
+    "currentMode": "acm",
+    "features": "KVM, SOL, IDER",
+    "ipAddress": "1.2.3.4",
+    "lastConnected": "2025-12-07T10:30:00Z",
+    "lastSeen": "2025-12-07T10:30:00Z"
+  },
+  "username": "admin",
+  "useTLS": true,
+  "allowSelfSigned": true,
+  "tenantId": ""
+}
+HTTP Response Code: 200
 ```
 
 ---
