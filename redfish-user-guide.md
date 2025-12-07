@@ -10,7 +10,7 @@
    - [Tool Installation](#tool-installation)
      - [Installing Go](#installing-go)
      - [Installing curl](#installing-curl)
-     - [Installing jq (Optional)](#installing-jq-optional)
+     - [Installing jq ](#installing-jq)
      - [Installing Redfish Tool](#installing-redfish-tool)
 
 2. [Building the DMT Console Application](#building-the-dmt-console-application)
@@ -21,14 +21,22 @@
 
 3. [Configuring and Executing the DMT Console Application](#configuring-and-executing-the-dmt-console-application)
 
-   - [Configuration File Overview](#configuration-file-overview)
-   - [Configuration Details](#configuration-details)
    - [Starting the Console Application](#starting-the-console-application)
    - [Verifying the Server](#verifying-the-server)
 
 4. [Adding a Device to the DMT Console](#adding-a-device-to-the-dmt-console)
 
    - [Device Requirements](#device-requirements)
+   - [Create and Export ACM Profile](#create-and-export-acm-profile)
+     - [Overview](#overview)
+     - [Step 1: Configure Environment Variables](#step-1-configure-environment-variables)
+     - [Step 2: Log in to the Console](#step-2-log-in-to-the-console)
+     - [Step 3: Verify Authentication](#step-3-verify-authentication)
+     - [Step 4: Create a Domain](#step-4-create-a-domain)
+     - [Step 5: Create an ACM Profile](#step-5-create-an-acm-profile)
+     - [Step 6: Export the Profile](#step-6-export-the-profile)
+     - [Troubleshooting Profile Creation](#troubleshooting-profile-creation)
+     - [Next Steps](#next-steps)
    - [Adding a Device via API](#adding-a-device-via-api)
    - [Verifying Device Addition](#verifying-device-addition)
 
@@ -57,7 +65,6 @@
 7. [Troubleshooting](#troubleshooting)
 
    - [Common Issues](#common-issues)
-   - [Server Logs](#server-logs)
    - [Port Conflicts](#port-conflicts)
 
 8. [Additional Resources](#additional-resources)
@@ -136,7 +143,7 @@ graph TB
 
 ## Prerequisites
 
-## System Requirements
+### System Requirements
 
 - **Operating System:**
   - Linux: Ubuntu 22.04 or later (recommended)
@@ -144,8 +151,9 @@ graph TB
 - **Memory:** Minimum 4GB RAM
 - **Disk Space:** At least 2GB free space
 - **Network:** Active network connection for device communication
+- **Provisioning Certificate**: A valid provisioning certificate for ACM activation (if using ACM) as desribed in [Create Profiles - ACM Activation Provisioning Certificate](<https://device-management-toolkit.github.io/docs/2.29/GetStarted/Enterprise/createProfileACM/#provisioning-certificate>)
 
-## Required Tools
+### Required Tools
 
 The following tools are required to build and test the DMT Console Redfish implementation:
 
@@ -157,7 +165,7 @@ The following tools are required to build and test the DMT Console Redfish imple
 | Redfish Tool | 1.1.8 | DMTF CLI tool for testing Redfish API endpoints |
 | jq | jq | Pretty-print JSON responses |
 
-## Tool Installation
+### Tool Installation
 
 ### Installing Go
 
@@ -281,7 +289,7 @@ redfishtool -V
 
 ## Building the DMT Console Application
 
-## Clone the Repository
+### Clone the Repository
 
 **Linux:**
 ```bash
@@ -306,7 +314,7 @@ dir
 # You should see directories like: cmd/, pkg/, internal/, config/, etc.
 ```
 
-## Build the Application
+### Build the Application
 
 **Linux:**
 
@@ -328,7 +336,7 @@ cd C:\path\to\console
 go build -o console.exe .\cmd\app
 ```
 
-## Verify the Build
+### Verify the Build
 
 **Linux:**
 
@@ -362,7 +370,7 @@ override only the following information through the environement variables.
 | `auth.adminUsername` | Admin username for standalone mode | `standalone` |
 | `auth.adminPassword` | Admin password for standalone mode | `G@ppm0ym` |
 
-## Starting the Console Application
+### Starting the Console Application
 
 **Linux:**
 
@@ -395,7 +403,7 @@ $env:APP_ENCRYPTION_KEY="my-encryption-key"
 {"level":"info","time":"2025-12-06T12:52:48+05:30","caller":"/home/ledgepark/rf-ver/console/pkg/httpserver/server.go:131","message":"TLS: using existing self-signed certificate cert=/tmp/console_selfsigned.crt key=/tmp/console_selfsigned.key"}
 ```
 
-## Verifying the Server
+### Verifying the Server
 
 Test that the server is running:
 
@@ -435,18 +443,382 @@ curl -sk https://<http_host>:<http_port>/redfish/v1/ | jq
 
 ## Adding a Device to the DMT Console
 
-## Device Requirements
+### Device Requirements
 
 To add a device to the DMT Console, ensure:
 
-* Device has Intel AMT enabled
-* Device is network-accessible from the Console server
-* You have device credentials (username/password)
-* AMT firmware version is supported (typically 11.x or higher)
+- Device has Intel AMT enabled
+- Device is network-accessible from the Console server
+- You have device credentials (username/password)
+- AMT firmware version is supported (typically 11.x or higher)
 
-## Adding a Device via API
+### Create and Export ACM Profile
 
-### Using curl
+#### Overview
+
+Before you can add and activate Intel AMT devices in ACM (Admin Control Mode), you must create and export an ACM profile. This profile contains the configuration and security certificates needed for device activation.
+
+**What is ACM?** Admin Control Mode provides enterprise-grade security with certificate-based authentication for Intel AMT devices. It requires a valid provisioning certificate from a trusted Certificate Authority.
+
+**Prerequisites:**
+- DMT Console must be running
+- Valid provisioning certificate (.pfx file) - see [ACM Activation What You'll Need](https://device-management-toolkit.github.io/docs/2.29/GetStarted/Enterprise/createProfileACM/#what-youll-need)
+- Admin credentials for the console
+
+**Workflow Overview:**
+
+This section describes the complete workflow for creating and exporting an ACM profile, following the procedures documented in [Create Profiles - ACM Activation](<https://device-management-toolkit.github.io/docs/2.29/GetStarted/Enterprise/createProfileACM/>) and [Export Profile](<https://device-management-toolkit.github.io/docs/2.29/GetStarted/Enterprise/exportProfile/>). The workflow uses APIs described in [Remote Provisioning Server](<https://device-management-toolkit.github.io/docs/2.29/APIs/indexRPS/>) and [Management Provisioning Server](<https://device-management-toolkit.github.io/docs/2.29/APIs/indexMPS/>).
+
+1. **Configure environment variables** - Set up connection and authentication parameters
+2. **Log in to console** - Authenticate and obtain JWT token
+3. **Verify authentication** - Confirm successful login
+4. **Create domain** - Upload provisioning certificate and create domain profile
+5. **Create ACM profile** - Configure activation settings and device policies
+6. **Export profile** - Generate encrypted profile file for device activation
+
+> **NOTE:** The reference commands are provided for Linux-based systems. For Windows platforms, adapt the environment variable syntax using PowerShell conventions (e.g., `$env:VARIABLE_NAME="value"`).
+
+#### Step 1: Configure Environment Variables
+
+Set up the required environment variables for the profile creation workflow. Replace the placeholder values with your actual configuration.
+
+**Console Connection Settings:**
+
+```bash
+export HTTP_HOST=<http_host>              # Console server IP or hostname
+export HTTP_PORT=<http_port>              # Console server port (default: 8181)
+```
+
+**Authentication Credentials:**
+
+```bash
+export ADMIN_USERNAME=<admin-user-name>   # Console admin username
+export ADMIN_PASSWORD=<admin-password>    # Console admin password
+```
+
+**Provisioning Certificate:**
+
+```bash
+export PROVISIONING_CERT_PATH=<path/to/provisioning/certificate.pfx>  # Path to .pfx certificate file
+export PROVISIONING_CERT_PASSWORD=<provisioning-cert-password>        # Certificate password
+```
+
+**Domain and Profile Configuration:**
+
+```bash
+export DOMAIN_NAME=<domain-name>          # Domain identifier (e.g., vprodemo)
+export DOMAIN_SUFFIX=<domain-suffix>      # Domain suffix (e.g., vprodemo.com) - must be unique per tenant
+export PROFILE_NAME=<profile-name>        # ACM profile name (e.g., acmProfile)
+```
+
+**Device Credentials (for activation):**
+
+```bash
+export AMT_PASSWORD=<amt-device-password> # AMT admin password for activated devices
+export MEBX_PASSWORD=<mebx-password>      # MEBx password for BIOS extension
+```
+
+#### Step 2: Log in to the Console
+
+**Purpose:** Authenticate with the DMT Console and obtain a JWT (JSON Web Token) for subsequent API requests.
+
+**What this does:** Sends your admin credentials to the console's authorization endpoint. Upon successful authentication, the console returns a JWT token that must be included in all subsequent API requests.
+
+**Important:** The JWT token expires after approximately 1 hour. If you encounter authentication errors during the workflow, re-run this login command to obtain a fresh token.
+
+```bash
+# Log in to the console application and retrieve the JWT for authentication
+RESPONSE=$(curl -sk -w "\nHTTP Response Code: %{http_code}\n" \
+  https://$HTTP_HOST:$HTTP_PORT/api/v1/authorize \
+  -H 'Content-Type: application/json' \
+  --data-raw '{"username":"'$ADMIN_USERNAME'","password":"'$ADMIN_PASSWORD'"}')
+JWT_TOKEN=$(echo "$RESPONSE" | grep -v "HTTP Response Code" | jq -r '.token')
+echo "$RESPONSE"
+echo "Token received is : $JWT_TOKEN"
+```
+
+**Expected Response:**
+
+```json
+{
+  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJleHAiOjE3NjUyMDIyMzd9.TV8f1dK8G_u1QoPIp9XIcT0wfmXSkSLaPd4MS-hcNVY"
+}
+HTTP Response Code: 200
+```
+
+**Verify Success:**
+
+- HTTP Response Code should be **200** (OK)
+- Response contains a `token` field with a long JWT string
+- Token is successfully extracted and stored in `$JWT_TOKEN` variable
+- No error messages appear in the console output
+
+#### Step 3: Verify Authentication
+
+**Purpose:** Confirm that authentication was successful and the JWT token is valid.
+
+**What this does:** Makes an authenticated API call to retrieve device statistics. This simple GET request verifies that your JWT token is working correctly before proceeding with profile creation.
+
+```bash
+curl -sk -w "\nHTTP Response Code: %{http_code}\n" \
+  https://$HTTP_HOST:$HTTP_PORT/api/v1/devices/stats \
+  -H "Authorization: Bearer $JWT_TOKEN"
+```
+
+**Expected Response:**
+
+```json
+{
+  "totalCount": 0,
+  "connectedCount": 0,
+  "disconnectedCount": 0
+}
+HTTP Response Code: 200
+```
+
+**Verify Success:**
+
+- HTTP Response Code should be **200** (OK)
+- Response contains device statistics (counts may be 0 if no devices are added yet)
+- If you receive HTTP **401** (Unauthorized), the token is invalid - re-run the login command
+
+#### Step 4: Create a Domain
+
+**Purpose:** Upload your provisioning certificate to the console and associate it with a domain.
+
+**What this does:** Creates a domain profile that links your provisioning certificate with a domain suffix. The certificate will be used to establish trust when activating devices in ACM mode. The domain suffix must be unique per tenant.
+
+**Key Parameters:**
+
+- `profileName`: Identifier for this domain (e.g., test-vprodemo)
+- `domainSuffix`: Must be unique per tenant and should match your certificate's intended use (e.g., test-vprodemo.com)
+- `provisioningCert`: Base64-encoded .pfx certificate file
+- `provisioningCertPassword`: Password to decrypt the certificate
+
+**Certificate Requirements:** You must have a valid provisioning certificate from a trusted Certificate Authority. Refer to [ACM Activation What You'll Need](https://device-management-toolkit.github.io/docs/2.29/GetStarted/Enterprise/createProfileACM/#what-youll-need) for detailed certificate requirements.
+
+```bash
+# Encode the certificate file to base64
+CERT=$(base64 -w 0 $PROVISIONING_CERT_PATH)
+
+# Create the domain profile
+curl -sk -w "\nHTTP Response Code: %{http_code}\n" -X POST \
+  "https://$HTTP_HOST:$HTTP_PORT/api/v1/admin/domains" \
+  -H "Authorization: Bearer $JWT_TOKEN" \
+  -H "Content-Type: application/json" \
+  --data-raw '{"profileName":"'$DOMAIN_NAME'",\
+"domainSuffix":"'$DOMAIN_SUFFIX'",\
+"provisioningCert":"'$CERT'",\
+"provisioningCertPassword":"'$PROVISIONING_CERT_PASSWORD'",\
+"version":"",\
+"provisioningCertStorageFormat":"string"}'
+```
+
+**Expected Response:**
+
+```json
+{
+  "profileName": "test-vprodemo",
+  "domainSuffix": "test-vprodemo.com",
+  "provisioningCert": "MII...",
+  "provisioningCertStorageFormat": "string",
+  "provisioningCertPassword": "password",
+  "expirationDate": "2026-05-27T14:15:43Z",
+  "tenantId": "00000000-0000-0000-0000-000000000000"
+}
+HTTP Response Code: 201
+```
+
+**Verify Success:**
+
+- HTTP Response Code should be **201** (Created)
+- Response includes `expirationDate` from your certificate
+- Domain is created with the specified `domainSuffix`
+- No error messages in console logs
+
+**Common Issues:**
+
+- **HTTP 400** with "unique constraint violation": Domain suffix already exists - choose a different suffix
+- **Certificate not found**: Verify `PROVISIONING_CERT_PATH` points to a valid .pfx file
+- **Invalid certificate password**: Verify `PROVISIONING_CERT_PASSWORD` is correct
+
+#### Step 5: Create an ACM Profile
+
+**Purpose:** Create an ACM activation profile with device configuration settings.
+
+**What this does:** Defines the activation mode (ACM), security settings, remote management features, and device credentials that will be applied when activating devices with this profile.
+
+**Key Profile Settings:**
+
+- **Activation Mode**: `acmactivate` - Enables Admin Control Mode with certificate-based security
+- **Credentials**: AMT password and MEBx password for device administration
+- **Network**: DHCP and IP synchronization enabled
+- **Remote Features**: KVM (Remote Desktop), SOL (Serial Over LAN), IDER (Remote Media) enabled
+- **TLS Mode**: Mode 2 with self-signed certificate authority
+- **User Consent**: None - allows remote operations without user interaction
+
+**Profile Parameters Explained:**
+
+- `profileName`: Identifier for this profile
+- `activation`: Set to "acmactivate" for ACM mode
+- `amtPassword`: Admin password for Intel AMT (will be set on activated devices)
+- `mebxPassword`: Password for MEBx BIOS extension access
+- `dhcpEnabled`: Use DHCP for network configuration (recommended)
+- `tlsMode`: TLS security mode (2 = server authentication required)
+- `kvmEnabled`, `solEnabled`, `iderEnabled`: Enable remote management features
+- `userConsent`: "None" allows unattended remote operations
+
+```bash
+curl -sk -w "\nHTTP Response Code: %{http_code}\n" -X POST \
+  "https://$HTTP_HOST:$HTTP_PORT/api/v1/admin/profiles" \
+  -H "Authorization: Bearer $JWT_TOKEN" \
+  -H "Content-Type: application/json" \
+  --data-raw '{"profileName":"'$PROFILE_NAME'",\
+"activation":"acmactivate",\
+"generateRandomPassword":false,\
+"amtPassword":"'$AMT_PASSWORD'",\
+"generateRandomMEBxPassword":false,\
+"mebxPassword":"'$MEBX_PASSWORD'",\
+"dhcpEnabled":true,\
+"ipSyncEnabled":true,\
+"localWifiSyncEnabled":false,\
+"ciraConfigName":null,\
+"ieee8021xProfileName":null,\
+"wifiConfigs":[],\
+"tlsMode":2,\
+"tlsSigningAuthority":"SelfSigned",\
+"version":"",\
+"userConsent":"None",\
+"iderEnabled":true,\
+"kvmEnabled":true,\
+"solEnabled":true,\
+"uefiWifiSyncEnabled":false,\
+"tags":[]}'
+```
+
+**Expected Response:**
+
+```json
+{
+  "profileName": "testAcmProfile",
+  "activation": "acmactivate",
+  "amtPassword": "password",
+  "mebxPassword": "passwordx",
+  "generateRandomPassword": false,
+  "generateRandomMEBxPassword": false,
+  "dhcpEnabled": true,
+  "ipSyncEnabled": true,
+  "tlsMode": 2,
+  "tlsSigningAuthority": "SelfSigned",
+  "userConsent": "None",
+  "iderEnabled": true,
+  "kvmEnabled": true,
+  "solEnabled": true,
+  "tenantId": "00000000-0000-0000-0000-000000000000"
+}
+HTTP Response Code: 201
+```
+
+**Verify Success:**
+
+- HTTP Response Code should be **201** (Created)
+- Profile is created with all specified settings
+- Profile name matches `$PROFILE_NAME`
+- Activation mode is set to "acmactivate"
+
+#### Step 6: Export the Profile
+
+**Purpose:** Generate an encrypted profile file that can be used to activate Intel AMT devices.
+
+**What this does:** Exports the ACM profile along with the domain certificate into an encrypted YAML file. This file contains all the configuration and security credentials needed for device activation. The profile is encrypted for security, and you'll receive an encryption key that must be used to decrypt the profile during device activation.
+
+**Important:** Store the encryption key securely - you'll need it to activate devices using this profile.
+
+```bash
+# Export profile and extract content, filename, and encryption key
+RESPONSE=$(curl -sk -w "\n%{http_code}" \
+  "https://$HTTP_HOST:$HTTP_PORT/api/v1/admin/profiles/export/$PROFILE_NAME?domainName=$DOMAIN_NAME" \
+  -H "Authorization: Bearer $JWT_TOKEN")
+
+# Extract HTTP response code
+HTTP_CODE=$(echo "$RESPONSE" | tail -n1)
+RESPONSE_BODY=$(echo "$RESPONSE" | sed '$d')
+
+echo "HTTP Response Code: $HTTP_CODE"
+
+# Extract and save the content to the filename from the response
+echo "$RESPONSE_BODY" | jq -r '.content' > \
+  "$(echo "$RESPONSE_BODY" | jq -r '.filename')"
+
+# Print the encryption key
+echo "Encryption Key: $(echo "$RESPONSE_BODY" | jq -r '.key')"
+```
+
+**Expected Response:**
+
+```bash
+HTTP Response Code: 200
+Encryption Key: OpytsKVO+sQ2EkNAl9ju6aUAnq3ZmBqn
+```
+
+**Verify Success:**
+
+- HTTP Response Code should be **200** (OK)
+- Profile file is created (e.g., `testAcmProfile.yaml`) - typically 10-15KB in size
+- Encryption key is displayed (32-character alphanumeric string)
+- File contains base64-encoded encrypted content
+
+**What's in the exported file:**
+
+- ACM profile configuration (activation mode, passwords, features)
+- Domain information and provisioning certificate
+- All settings encrypted for security
+- Can be used with RPC (Remote Provisioning Client) for device activation
+
+#### Troubleshooting Profile Creation
+
+**Issue: Authentication Token Expired**
+
+- **Symptom:** HTTP 401 (Unauthorized) error during any step
+- **Solution:** JWT tokens expire after ~1 hour. Re-run Step 2 (Login) to obtain a fresh token
+
+**Issue: Domain Suffix Already Exists**
+
+- **Symptom:** HTTP 400 with "unique constraint violation" error
+- **Solution:** Domain suffix must be unique per tenant. Use a different domain suffix value
+
+**Issue: Certificate File Not Found**
+
+- **Symptom:** `base64: cannot open file` error or empty certificate
+- **Solution:** Verify `PROVISIONING_CERT_PATH` points to a valid .pfx file
+- **Check:** Run `ls -lh $PROVISIONING_CERT_PATH` to confirm file exists
+
+**Issue: Invalid Certificate Password**
+
+- **Symptom:** Certificate validation errors during domain creation
+- **Solution:** Verify `PROVISIONING_CERT_PASSWORD` is correct for your certificate
+
+**Issue: Profile Creation Fails**
+
+- **Symptom:** HTTP 400 error with validation messages
+- **Solution:** Check that all required fields are provided and passwords meet complexity requirements
+- **Password Requirements:** Typically 8+ characters with mixed case, numbers, and special characters
+
+#### Next Steps
+
+After successfully creating and exporting your ACM profile, you can:
+
+1. **Activate Devices:** Use the exported profile file with RPC (Remote Provisioning Client) to activate Intel AMT devices. See [ACM Device Activation Guide](https://device-management-toolkit.github.io/docs/2.29/GetStarted/Enterprise/activationACM/)
+
+2. **Add Devices to Console:** Once devices are activated, add them to the console for management. See [Adding a Device via API](#adding-a-device-via-api) below
+
+3. **Manage Devices:** Use the Redfish API to perform remote operations on activated devices (power control, KVM, SOL, etc.)
+
+**Security Reminder:** Store the encryption key and exported profile file securely. These contain sensitive credentials and certificates for your Intel AMT infrastructure.
+
+### Adding a Device via API
+
+#### Using curl
 
 ```bash
 # Add a new device
@@ -479,9 +851,9 @@ curl -X POST http://localhost:8080/api/devices \
 }
 ```
 
-## Verifying Device Addition
+### Verifying Device Addition
 
-### List all devices
+#### List all devices
 
 ```bash
 curl http://localhost:8080/api/devices \
