@@ -152,7 +152,6 @@ graph TB
 - **Disk Space:** At least 2GB free space
 - **Network:** Active network connection for device communication
 
-
 ## Required Tools
 
 The following tools are required to build and test the DMT Console Redfish implementation:
@@ -161,9 +160,9 @@ The following tools are required to build and test the DMT Console Redfish imple
 |------|---------|---------|
 | Go | 1.24+ | Build the Console application |
 | Git | Latest | Clone repository |
-| curl | Latest | Test HTTP API endpoints |
-| Redfish Tool | Latest | Alternative tool for testing Redfish API endpoints |
-| jq | Latest | Pretty-print JSON responses |
+| curl | 7.81.1 | Test HTTP API endpoints |
+| Redfish Tool | 1.1.8 | Alternative tool for testing Redfish API endpoints |
+| jq | jq | Pretty-print JSON responses |
 
 ## Tool Installation
 
@@ -206,9 +205,10 @@ go version
 ### Installing curl
 
 **Ubuntu/Debian:**
+
 ```bash
 sudo apt update
-sudo apt install curl -y
+sudo apt install curl=7.81.1-1ubuntu1 -y
 curl --version
 ```
 
@@ -227,11 +227,13 @@ choco install curl
 winget install curl.curl
 ```
 
-### Installing jq (Optional)
+### Installing jq
 
 **Ubuntu/Debian:**
+
 ```bash
 sudo apt update
+# Installs jq-1.6
 sudo apt install jq -y
 jq --version
 ```
@@ -263,18 +265,18 @@ The DMTF Redfish Tool is a Python-based command-line utility for interacting wit
 **Linux/macOS:**
 
 ```bash
-# Install via pip
-pip install redfishtool
+# Install specific version via pip
+pip install redfishtool==1.1.8
 
 # Verify installation
-redfishtool --version
+redfishtool -V
 ```
 
 **Windows (Windows Terminal):**
 
 ```bash
-# Install via pip
-pip install redfishtool
+# Install specific version via pip
+pip install redfishtool==1.1.8
 
 # Verify installation
 redfishtool --version
@@ -300,6 +302,7 @@ ls -la
 ```
 
 **Windows (Windows Terminal):**
+
 ```bash
 # Clone the DMT Console repository
 git clone https://github.com/nmgaston/console.git
@@ -313,18 +316,17 @@ dir
 ## Build the Application
 
 **Linux:**
+
 ```bash
 # Navigate to the project root
 cd /path/to/console
 
 # Build the application
-make build
-
-# Or manually with Go
 go build -o console ./cmd/app
 ```
 
 **Windows (Windows Terminal):**
+
 ```bash
 # Navigate to the project root
 cd C:\path\to\console
@@ -333,189 +335,71 @@ cd C:\path\to\console
 go build -o console.exe .\cmd\app
 ```
 
-**Expected output:**
-
-```
-Building console application...
-Build successful: ./console (Linux) or .\console.exe (Windows)
-```
-
 ## Verify the Build
 
 **Linux:**
+
 ```bash
 # Check the binary exists
 ls -lh ./console
-
-# Test the binary
-./console --version
 ```
 
 **Windows (Windows Terminal):**
+
 ```bash
 # Check the binary exists
 dir console.exe
-
-# Test the binary
-.\console.exe --version
 ```
 
 ---
 
 ## Configuring and Executing the DMT Console Application
 
-## Configuration File Overview
+We shall be using the default configuration file located at `config/config.yml` for this guide and
+override only the following information through the environement variables.
 
-The Console application uses a YAML configuration file located at `config/config.yml`. This file contains all settings for the application, including HTTP server configuration, TLS settings, authentication, and database connections.
-
-## Configuration Details
-
-Edit `config/config.yml` to configure the Console application:
-
-```yaml
-app:
-  name: console
-  repo: device-management-toolkit/console
-  version: DEVELOPMENT
-  encryption_key: ""
-  allow_insecure_ciphers: false
-
-http:
-  host: localhost
-  port: "8181"
-  # set to true for WAN settings where bandwidth is a concern, false for LAN/low latency/high bandwidth
-  ws_compression: false
-  tls:
-    enabled: true
-    # If certFile/keyFile are both empty and enabled is true, a self-signed certificate will be generated at runtime.
-    certFile: ""
-    keyFile: ""
-  allowed_origins:
-
-    - "*"
-
-  allowed_headers:
-
-    - "*"
-
-
-logger:
-  log_level: info
-
-postgres:
-  pool_max: 2
-  url: ""
-
-ea:
-  url: http://localhost:8000
-  username: ""
-  password: ""
-
-auth:
-  disabled: false
-  adminUsername: standalone
-  adminPassword: G@ppm0ym
-  jwtKey: your_secret_jwt_key
-  jwtExpiration: 24h0m0s
-  redirectionJWTExpiration: 5m0s
-  clientId: ""
-  issuer: ""
-  ui:
-    clientId: ""
-    issuer: ""
-    scope: ""
-    redirectUri: ""
-    responseType: "code"
-    requireHttps: false
-    strictDiscoveryDocumentValidation: true
-```
-
-**Key Configuration Parameters:**
+**Key Configuration Parameters in the context of Redfish:**
 
 | Parameter | Description | Default Value |
 |-----------|-------------|---------------|
-| `app.name` | Application name | `console` |
-| `app.version` | Application version | `DEVELOPMENT` |
 | `app.encryption_key` | Encryption key for sensitive data | `""` (empty) |
-| `app.allow_insecure_ciphers` | Allow insecure cipher suites | `false` |
 | `http.host` | HTTP server host | `localhost` |
 | `http.port` | HTTP/Redfish API server port | `"8181"` |
-| `http.ws_compression` | Enable WebSocket compression | `false` |
-| `http.tls.enabled` | Enable TLS/HTTPS | `true` |
-| `http.tls.certFile` | Path to TLS certificate file | `""` (auto-generated if empty) |
-| `http.tls.keyFile` | Path to TLS key file | `""` (auto-generated if empty) |
-| `http.allowed_origins` | CORS allowed origins | `["*"]` |
-| `http.allowed_headers` | CORS allowed headers | `["*"]` |
 | `logger.log_level` | Logging level (debug, info, warn, error) | `info` |
-| `postgres.pool_max` | Maximum database connection pool size | `2` |
-| `postgres.url` | PostgreSQL connection URL | `""` |
-| `ea.url` | External API URL | `http://localhost:8000` |
-| `ea.username` | External API username | `""` |
-| `ea.password` | External API password | `""` |
-| `auth.disabled` | Disable authentication | `false` |
 | `auth.adminUsername` | Admin username for standalone mode | `standalone` |
 | `auth.adminPassword` | Admin password for standalone mode | `G@ppm0ym` |
-| `auth.jwtKey` | JWT signing key | `your_secret_jwt_key` |
-| `auth.jwtExpiration` | JWT token expiration time | `24h0m0s` |
-| `auth.redirectionJWTExpiration` | Redirection JWT expiration | `5m0s` |
-
-**Important Notes:**
-
-- **TLS/HTTPS:** If `http.tls.enabled` is `true` and both `certFile` and `keyFile` are empty, the application will automatically generate a self-signed certificate at runtime
-- **Port:** The Redfish API is served on the port specified by `http.port` (default: 8181)
-- **Authentication:** For testing purposes, use the credentials specified in `auth.adminUsername` and `auth.adminPassword`
-- **Database:** If `postgres.url` is empty, the application may use in-memory storage or alternative persistence
-
 
 ## Starting the Console Application
 
-### Start with default configuration
-
 **Linux:**
+
 ```bash
-cd /path/to/console
-./console
+HTTP_PORT=9090 HTTP_HOST=localhost AUTH_ADMIN_USERNAME=<admin-user-name> AUTH_ADMIN_PASSOWRD=<admin-password> APP_ENCRYPTION_KEY="my-encyrption-key" ./console -config config/config.yml
 ```
 
 **Windows (Windows Terminal):**
-```bash
-cd C:\path\to\console
-.\console.exe
-```
 
-### Start with custom configuration
-
-**Linux:**
-```bash
-./console --config /path/to/custom/config.yml
-```
-
-**Windows (Windows Terminal):**
-```bash
-.\console.exe --config C:\path\to\custom\config.yml
-```
-
-### Start with custom port
-
-**Linux:**
-```bash
-HTTP_PORT=9090 ./console
-```
-
-**Windows (Windows Terminal):**
 ```bash
 $env:HTTP_PORT=9090
-.\console.exe
+$env:HTTP_HOST=localhost
+$env:AUTH_ADMIN_USERNAME=<admin-user-name>
+$env:AUTH_ADMIN_PASSWORD=<admin-password>
+$env:APP_ENCRYPTION_KEY="my-encryption-key"
+.\console.exe --config config\config.yml
 ```
 
 **Expected output:**
 
-```
-INFO[0000] Starting DMT Console application
-INFO[0000] Database connection established
-INFO[0000] Redfish API enabled on port 8181
-INFO[0000] Server listening on :8080
-INFO[0000] Redfish service ready at http://localhost:8181/redfish/v1
+```bash
+2025/12/06 12:52:48 migrate: environment variable not declared: DB_URL -- using embedded database
+2025/12/06 12:52:48 DB path : /home/ledgepark/.config/device-management-toolkit/console.db
+{"level":"info","time":"2025-12-06T12:52:48+05:30","caller":"/home/ledgepark/rf-ver/console/internal/app/app.go:32","message":"app - Run - version: DEVELOPMENT"}
+{"time":"2025-12-06T12:52:48.39601868+05:30","level":"INFO","prefix":"-","file":"service_root.go","line":"251","message":"Loaded 1 services from OpenAPI spec: [Systems]"}
+{"level":"info","time":"2025-12-06T12:52:48+05:30","caller":"/home/ledgepark/rf-ver/console/redfish/component.go:101","message":"Redfish component initialized successfully with 1 OData services"}
+{"level":"warn","time":"2025-12-06T12:52:48+05:30","caller":"/home/ledgepark/rf-ver/console/internal/controller/http/router.go:142","message":"Could not read embedded main.js: open ui/main.js: file does not exist"}
+{"level":"info","time":"2025-12-06T12:52:48+05:30","caller":"/home/ledgepark/rf-ver/console/redfish/component.go:158","message":"Redfish API routes registered with OpenAPI-spec-driven Basic Auth"}
+{"level":"info","time":"2025-12-06T12:52:48+05:30","caller":"/home/ledgepark/rf-ver/console/redfish/component.go:181","message":"Redfish API routes registered successfully"}
+{"level":"info","time":"2025-12-06T12:52:48+05:30","caller":"/home/ledgepark/rf-ver/console/pkg/httpserver/server.go:131","message":"TLS: using existing self-signed certificate cert=/tmp/console_selfsigned.crt key=/tmp/console_selfsigned.key"}
 ```
 
 ## Verifying the Server
@@ -523,18 +407,35 @@ INFO[0000] Redfish service ready at http://localhost:8181/redfish/v1
 Test that the server is running:
 
 ```bash
-# Check if the server is listening
-curl http://localhost:8181/redfish/v1
+# Check if the server is listening (use -k to ignore self-signed certificate, -s for silent mode)
+curl -sk https://<http_host>:<http_port>/redfish/v1/ | jq
 
-# Expected response:
-# {
-#   "@odata.context": "/redfish/v1/$metadata#ServiceRoot.ServiceRoot",
-#   "@odata.id": "/redfish/v1/",
-#   "@odata.type": "#ServiceRoot.v1_0_0.ServiceRoot",
-#   "Id": "RootService",
-#   "Name": "Root Service",
-#   ...
-# }
+# Reference  response:
+{
+  "@odata.context": "/redfish/v1/$metadata#ServiceRoot.ServiceRoot",
+  "@odata.id": "/redfish/v1",
+  "@odata.type": "#ServiceRoot.v1_19_0.ServiceRoot",
+  "Id": "RootService",
+  "Links": {
+    "Sessions": {
+      "@odata.id": "/redfish/v1/SessionService/Sessions"
+    }
+  },
+  "Name": "Root Service",
+  "Product": "Device Management Toolkit - Redfish Service",
+  "RedfishVersion": "1.19.0",
+  "Registries": {
+    "@odata.id": "/redfish/v1/Registries"
+  },
+  "Systems": {
+    "@odata.id": "/redfish/v1/Systems"
+  },
+  "UUID": "ebc6c6c9-1ed3-4f12-ae0b-7b877c55de07",
+  "Vendor": "Device Management Toolkit"
+}
+
+# Reference log on the Console
+{"level":"info","time":"2025-12-06T15:22:40+05:30","caller":"/home/ledgepark/dmt/console-redfish-nm/pkg/logger/adapters.go:29","message":"[GIN] 2025/12/06 - 15:22:40 | 200 |     795.431µs |   10.190.213.16 | GET      \"/redfish/v1/\""}
 ```
 
 ---
@@ -605,96 +506,97 @@ curl http://localhost:8080/api/devices/{device-guid} \
 
 
 ```
-
-### Check device in Redfish
-
-```bash
-curl http://localhost:8181/redfish/v1/Systems
-```
-
-You should see your device listed in the Systems collection.
-
 ---
 
 ## Using the Redfish API through curl commands
 
 ## Authentication
 
-Most Redfish endpoints require Basic Authentication. Use the credentials configured in `config.yml`:
+Most Redfish endpoints require Basic Authentication. Use the credentials as provided during the console execution:
 
 **Linux/macOS:**
+
 ```bash
 # Using curl with Basic Auth
-curl -u admin:password123 http://localhost:8181/redfish/v1/Systems
+curl -sk -u <admin-user-name>:<admin-password> https://<http_host>:<http_port>/redfish/v1/Systems
 ```
 
 **Windows (Windows Terminal):**
+
 ```bash
 # Using curl with Basic Auth
-curl.exe -u admin:password123 http://localhost:8181/redfish/v1/Systems
+curl.exe -sk -u <admin-user-name>:<admin-password> https://<http_host>:<http_port>/redfish/v1/Systems
 
 # Note: Use 'curl.exe' to ensure Windows native curl is used instead of PowerShell alias
 ```
 
 **Public endpoints (no authentication required):**
+
 - `/redfish` - Redfish version discovery
-- `/redfish/v1` - Service root
+- `/redfish/v1/` - Service root
 - `/redfish/v1/odata` - OData service document
 - `/redfish/v1/$metadata` - Metadata document
-
 
 ## Testing Redfish Endpoints
 
 ### Get Service Root
 
-**Endpoint:** `GET /redfish/v1`
+**Endpoint:** `GET /redfish/v1/`
 
 **Description:** Retrieve the Redfish service root, which provides links to all major resource collections.
 
 **Example:**
 
 **Linux/macOS:**
+
 ```bash
-curl http://localhost:8181/redfish/v1 | jq
+curl -sk https://<http_host>:<http_port>/redfish/v1/ | jq
 ```
 
 **Windows (Windows Terminal):**
+
 ```bash
-curl.exe http://localhost:8181/redfish/v1 | jq
+curl.exe -sk https://<http_host>:<http_port>/redfish/v1/ | jq
 ```
 
 **Note for Windows users:** Use `curl.exe` instead of `curl` to ensure the native curl executable is used, as PowerShell has a `curl` alias for `Invoke-WebRequest`.
 
-**Expected Response:**
+**Reference Successful Response:**
+
 ```json
 {
   "@odata.context": "/redfish/v1/$metadata#ServiceRoot.ServiceRoot",
-  "@odata.id": "/redfish/v1/",
-  "@odata.type": "#ServiceRoot.v1_0_0.ServiceRoot",
+  "@odata.id": "/redfish/v1",
+  "@odata.type": "#ServiceRoot.v1_19_0.ServiceRoot",
   "Id": "RootService",
+  "Links": {
+    "Sessions": {
+      "@odata.id": "/redfish/v1/SessionService/Sessions"
+    }
+  },
   "Name": "Root Service",
-  "RedfishVersion": "1.0.0",
-  "UUID": "12345678-1234-1234-1234-123456789012",
+  "Product": "Device Management Toolkit - Redfish Service",
+  "RedfishVersion": "1.19.0",
+  "Registries": {
+    "@odata.id": "/redfish/v1/Registries"
+  },
   "Systems": {
     "@odata.id": "/redfish/v1/Systems"
   },
-  "Chassis": {
-    "@odata.id": "/redfish/v1/Chassis"
-  },
-  "Managers": {
-    "@odata.id": "/redfish/v1/Managers"
-  }
+  "UUID": "998ecc0a-b980-4ec4-9738-2a3303daad7d",
+  "Vendor": "Device Management Toolkit"
 }
-
 ```
 
 **What to verify:**
 
 - ✓ Status code is 200
 - ✓ Response has `@odata.context`, `@odata.id`, `@odata.type`
-- ✓ Contains links to Systems, Chassis, Managers collections
+- ✓ Contains links to Systems collections
 - ✓ Header `OData-Version: 4.0` is present
-
+- ✓ `RedfishVersion` is `1.19.0`
+- ✓ `Vendor` is `Device Management Toolkit`
+- ✓ `UUID` is a valid GUID and would the same on subsequent requests
 
 ---
 
@@ -705,30 +607,22 @@ curl.exe http://localhost:8181/redfish/v1 | jq
 **Description:** Retrieve the OData service document that describes available entity sets.
 
 **Example:**
+
 ```bash
-curl http://localhost:8181/redfish/v1/odata | jq
+curl -sk https://<http_host>:<http_port>/redfish/v1/odata | jq
 
 ```
 
-**Expected Response:**
+**Reference Successful Response:**
+
 ```json
 {
-  "@odata.context": "/redfish/v1/$metadata",
+  "@odata.context": "/redfish/v1/$metadata#ServiceRoot.ServiceRoot",
   "value": [
     {
-      "name": "Service",
-      "kind": "Singleton",
-      "url": "/redfish/v1/"
-    },
-    {
       "name": "Systems",
-      "kind": "EntitySet",
+      "kind": "Singleton",
       "url": "/redfish/v1/Systems"
-    },
-    {
-      "name": "Chassis",
-      "kind": "EntitySet",
-      "url": "/redfish/v1/Chassis"
     }
   ]
 }
@@ -741,7 +635,6 @@ curl http://localhost:8181/redfish/v1/odata | jq
 - ✓ Response contains `value` array
 - ✓ Entity sets are listed with `name`, `kind`, and `url`
 
-
 ---
 
 ### Get Metadata Document
@@ -751,26 +644,49 @@ curl http://localhost:8181/redfish/v1/odata | jq
 **Description:** Retrieve the Redfish metadata document in XML format (OData CSDL schema).
 
 **Example:**
-```bash
-curl http://localhost:8181/redfish/v1/\$metadata
 
+```bash
+curl -sk https://<http_host>:<http_port>/redfish/v1/\$metadata
 ```
 
-**Expected Response:**
+**Reference Successful Response:**
+
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
 <edmx:Edmx xmlns:edmx="http://docs.oasis-open.org/odata/ns/edmx" Version="4.0">
-  <edmx:DataServices>
-    <Schema xmlns="http://docs.oasis-open.org/odata/ns/edm" Namespace="ServiceRoot.v1_0_0">
-      <EntityType Name="ServiceRoot" BaseType="Resource.v1_0_0.Resource">
-        <Property Name="UUID" Type="Edm.String"/>
-        <Property Name="RedfishVersion" Type="Edm.String"/>
-        ...
-      </EntityType>
-    </Schema>
-  </edmx:DataServices>
+    <edmx:Reference Uri="http://redfish.dmtf.org/schemas/v1/ActionInfo_v1.xml">
+        <edmx:Include Namespace="ActionInfo"/>
+        <edmx:Include Namespace="ActionInfo.1_5_0"/>
+    </edmx:Reference>
+    <edmx:Reference Uri="http://redfish.dmtf.org/schemas/v1/ComputerSystemCollection_v1.xml">
+        <edmx:Include Namespace="ComputerSystemCollection"/>
+    </edmx:Reference>
+    <edmx:Reference Uri="http://redfish.dmtf.org/schemas/v1/ComputerSystem_v1.xml">
+        <edmx:Include Namespace="ComputerSystem"/>
+        <edmx:Include Namespace="ComputerSystem.1_26_0"/>
+    </edmx:Reference>
+    <edmx:Reference Uri="http://redfish.dmtf.org/schemas/v1/Message_v1.xml">
+        <edmx:Include Namespace="Message"/>
+        <edmx:Include Namespace="Message.1_2_1"/>
+    </edmx:Reference>
+    <edmx:Reference Uri="http://redfish.dmtf.org/schemas/v1/ResolutionStep_v1.xml">
+        <edmx:Include Namespace="ResolutionStep"/>
+        <edmx:Include Namespace="ResolutionStep.1_0_1"/>
+    </edmx:Reference>
+    <edmx:Reference Uri="http://redfish.dmtf.org/schemas/v1/Resource_v1.xml">
+        <edmx:Include Namespace="Resource"/>
+        <edmx:Include Namespace="Resource.1_23_0"/>
+    </edmx:Reference>
+    <edmx:Reference Uri="http://redfish.dmtf.org/schemas/v1/ServiceRoot_v1.xml">
+        <edmx:Include Namespace="ServiceRoot"/>
+        <edmx:Include Namespace="ServiceRoot.1_19_0"/>
+    </edmx:Reference>
+    <edmx:DataServices>
+        <Schema xmlns="http://docs.oasis-open.org/odata/ns/edm" Namespace="Service">
+            <EntityContainer Name="Service" Extends="ServiceRoot.v1_19_0.ServiceContainer"/>
+        </Schema>
+    </edmx:DataServices>
 </edmx:Edmx>
-
 ```
 
 **What to verify:**
@@ -779,7 +695,6 @@ curl http://localhost:8181/redfish/v1/\$metadata
 - ✓ Content-Type is `application/xml` or `text/xml`
 - ✓ Valid XML structure with `<edmx:Edmx>` root element
 - ✓ Contains schema definitions for Redfish resources
-
 
 ---
 
@@ -792,28 +707,27 @@ curl http://localhost:8181/redfish/v1/\$metadata
 **Requires Authentication:** Yes
 
 **Example:**
+
 ```bash
-curl -u admin:password123 http://localhost:8181/redfish/v1/Systems | jq
+curl -sk -u <admin-user-name>:<admin-user-password> https://<http_host>:<http_port>/redfish/v1/Systems | jq
 
 ```
 
-**Expected Response:**
+**Reference Successful Response:**
+
 ```json
 {
   "@odata.context": "/redfish/v1/$metadata#ComputerSystemCollection.ComputerSystemCollection",
   "@odata.id": "/redfish/v1/Systems",
   "@odata.type": "#ComputerSystemCollection.ComputerSystemCollection",
-  "Name": "Computer System Collection",
   "Description": "Collection of Computer Systems",
-  "Members@odata.count": 2,
   "Members": [
     {
-      "@odata.id": "/redfish/v1/Systems/device-guid-12345"
-    },
-    {
-      "@odata.id": "/redfish/v1/Systems/device-guid-67890"
+      "@odata.id": "/redfish/v1/Systems/f141c6d4-7b1b-4435-ae10-53d4f45355ab"
     }
-  ]
+  ],
+  "Members@odata.count": 1,
+  "Name": "Computer System Collection"
 }
 
 ```
@@ -824,7 +738,6 @@ curl -u admin:password123 http://localhost:8181/redfish/v1/Systems | jq
 - ✓ Response contains `Members` array
 - ✓ `Members@odata.count` matches number of devices
 - ✓ Each member has `@odata.id` link
-
 
 ---
 
@@ -837,13 +750,14 @@ curl -u admin:password123 http://localhost:8181/redfish/v1/Systems | jq
 **Requires Authentication:** Yes
 
 **Example:**
+
 ```bash
-curl -u admin:password123 \
-  http://localhost:8181/redfish/v1/Systems/device-guid-12345 | jq
+# System id is the one that is listed from the previous Systems collection response
+curl -sk -u <admin-user-name>:<admin-user-password> https://<http_host>:<http_port>/redfish/v1/Systems/<system-id> | jq
 
 ```
 
-**Expected Response:**
+**Reference Successful Response:**
 ```json
 {
   "@odata.context": "/redfish/v1/$metadata#ComputerSystem.ComputerSystem",
@@ -1182,7 +1096,7 @@ The DMTF Redfish Tool is the official reference implementation tool from the Dis
 
 **Official Repository:** <https://github.com/DMTF/Redfishtool>
 
-**Note:** If you haven't already installed the Redfish tool, please refer to the [Installing Redfish Tool](#installing-redfish-tool-optional) section in the Prerequisites.
+**Note:** If you haven't already installed the Redfish tool, please refer to the [Installing Redfish Tool](#installing-redfish-tool) section in the Prerequisites.
 
 ### Basic Usage
 
@@ -1209,8 +1123,10 @@ The following examples demonstrate how to use the DMTF Redfish tool with DMT Con
 
 Retrieve the Redfish service root document:
 
+**Requires Authentication:** No
+
 ```bash
-redfishtool -r localhost:8181 -u admin -p password123 root
+redfishtool -r <http_host>:<http_port> -S Always root
 ```
 
 This command displays the service root with available API endpoints and service information.
@@ -1219,24 +1135,30 @@ This command displays the service root with available API endpoints and service 
 
 Retrieve the OData service document:
 
+**Requires Authentication:** No
+
 ```bash
-redfishtool -r localhost:8181 -u admin -p password123 -r localhost:8181 -u admin -p G@ppm0ym raw GET /redfish/v1/odata
+redfishtool -r <http_host>:<http_port> -S Always odata
 ```
 
 #### Get Metadata Document
 
 Access the Redfish metadata document:
 
+**Requires Authentication:** No
+
 ```bash
-redfishtool -r localhost:8181 -u admin -p password123 raw GET /redfish/v1/\$metadata
+redfishtool -r <http_host>:<http_port> -S Always metadata
 ```
 
 #### Get Systems Collection
 
 List all available computer systems:
 
+**Requires Authentication:** Yes
+
 ```bash
-redfishtool -r localhost:8181 -u admin -p password123 Systems
+redfishtool -r <http_host>:<http_port> -u <admin-user-name> -p <admin-user-password> -S Always Systems
 ```
 
 This displays all systems managed by the DMT Console.
@@ -1246,7 +1168,7 @@ This displays all systems managed by the DMT Console.
 Retrieve detailed information about a specific system:
 
 ```bash
-redfishtool -r localhost:8181 -u admin -p password123 Systems get <system-id>
+redfishtool -r <http_host>:<http_port> -u <admin-user-name> -p <admin-user-password> -S Always Systems -I <device-guid>
 ```
 
 Replace `<system-id>` with the actual system identifier (e.g., device GUID).
@@ -1258,31 +1180,19 @@ Execute power management operations on systems:
 **Power On:**
 
 ```bash
-redfishtool -r localhost:8181 -u admin -p password123 Systems reset <system-id> On
+redfishtool -r <http_host>:<http_port> -u <admin-user-name> -p <admin-user-password> -S Always Systems -I <device-guid> reset On
 ```
 
 **Power Off (Force):**
 
 ```bash
-redfishtool -r localhost:8181 -u admin -p password123 Systems reset <system-id> ForceOff
-```
-
-**Graceful Shutdown:**
-
-```bash
-redfishtool -r localhost:8181 -u admin -p password123 Systems reset <system-id> GracefulShutdown
-```
-
-**Graceful Restart:**
-
-```bash
-redfishtool -r localhost:8181 -u admin -p password123 Systems reset <system-id> GracefulRestart
+redfishtool -r <http_host>:<http_port> -u <admin-user-name> -p <admin-user-password> -S Always Systems -I <device-guid> reset ForceOff
 ```
 
 **Force Restart:**
 
 ```bash
-redfishtool -r localhost:8181 -u admin -p password123 Systems reset <system-id> ForceRestart
+redfishtool -r <http_host>:<http_port> -u <admin-user-name> -p <admin-user-password> -S Always Systems -I <device-guid> reset ForceRestart
 ```
 
 #### Get System Power State
@@ -1290,7 +1200,7 @@ redfishtool -r localhost:8181 -u admin -p password123 Systems reset <system-id> 
 Check the current power state of a system:
 
 ```bash
-redfishtool -r localhost:8181 -u admin -p password123 Systems get <system-id> | grep PowerState
+redfishtool -r <http_host>:<http_port> -u <admin-user-name> -p <admin-user-password> -S Always Systems -I <device-guid> | jq .PowerState
 ```
 
 ### Advantages Over curl
