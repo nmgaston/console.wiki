@@ -37,7 +37,6 @@
    - [About DMTF Redfish Tool](#about-dmtf-redfish-tool)
    - [Basic Usage](#basic-usage)
    - [Using Redfish Tool with DMT Console](#using-redfish-tool-with-dmt-console)
-   - [Redfish Tool Examples](#redfish-tool-examples)
      - [Get Service Root](#get-service-root)
      - [Get OData Service Document](#get-odata-service-document)
      - [Get Metadata Document](#get-metadata-document)
@@ -52,12 +51,6 @@
 
    - [Authentication](#authentication)
    - [Testing Redfish Endpoints](#testing-redfish-endpoints)
-     - [Get Service Root](#get-service-root-1)
-     - [Get OData Service Document](#get-odata-service-document-1)
-     - [Get Metadata Document](#get-metadata-document-1)
-     - [Get Systems Collection](#get-systems-collection-1)
-     - [Get Specific System Details](#get-specific-system-details-1)
-     - [Perform Power Actions](#perform-power-actions-1)
    - [Common Use Cases](#common-use-cases)
    - [Error Handling](#error-handling)
 
@@ -161,7 +154,7 @@ The following tools are required to build and test the DMT Console Redfish imple
 | Go | 1.24+ | Build the Console application |
 | Git | Latest | Clone repository |
 | curl | 7.81.1 | Test HTTP API endpoints |
-| Redfish Tool | 1.1.8 | Alternative tool for testing Redfish API endpoints |
+| Redfish Tool | 1.1.8 | DMTF CLI tool for testing Redfish API endpoints |
 | jq | jq | Pretty-print JSON responses |
 
 ## Tool Installation
@@ -279,7 +272,7 @@ redfishtool -V
 pip install redfishtool==1.1.8
 
 # Verify installation
-redfishtool --version
+redfishtool -V
 ```
 
 **Note:** Python 3.6 or later and pip are required. If you don't have Python installed, download it from <https://www.python.org/downloads/>
@@ -474,6 +467,7 @@ curl -X POST http://localhost:8080/api/devices \
 ```
 
 **Expected response:**
+
 ```json
 {
   "guid": "device-guid-12345",
@@ -545,7 +539,7 @@ redfishtool [options] <command> [command-options]
 
 The following examples demonstrate how to use the DMTF Redfish tool with DMT Console for all common Redfish operations. These correspond to the same scenarios covered in the curl commands section.
 
-### Get Service Root
+#### Get Service Root
 
 **Description:** Retrieve the Redfish service root document.
 
@@ -846,7 +840,6 @@ curl.exe -sk -u <admin-user-name>:<admin-password> https://<http_host>:<http_por
 
 **Public endpoints (no authentication required):**
 
-- `/redfish` - Redfish version discovery
 - `/redfish/v1/` - Service root
 - `/redfish/v1/odata` - OData service document
 - `/redfish/v1/$metadata` - Metadata document
@@ -1108,44 +1101,14 @@ curl: (7) Failed to connect to localhost port 8181: Connection refused
 - Ensure device supports the requested power action
 - Check if device is in a valid state for the action
 
-
-## Server Logs
-
-View server logs for detailed error information:
-
-**Linux:**
-```bash
-# Real-time log monitoring
-tail -f logs/console.log
-
-# Search for errors
-grep ERROR logs/console.log
-
-# View last 100 lines
-tail -n 100 logs/console.log
-
-```
-
-**Windows (Windows Terminal):**
-```bash
-# Real-time log monitoring
-Get-Content logs\console.log -Wait -Tail 50
-
-# Search for errors
-Select-String -Path logs\console.log -Pattern "ERROR"
-
-# View last 100 lines
-Get-Content logs\console.log -Tail 100
-
-```
-
 ## Port Conflicts
 
-If port 8181 is already in use:
+If port is already in use:
 
 **Linux:**
+
 ```bash
-# Find process using port 8181
+# Find process using port ex:8181
 lsof -ti:8181
 
 # Kill the process
@@ -1157,6 +1120,7 @@ HTTP_PORT=9090 ./console
 ```
 
 **Windows (Windows Terminal):**
+
 ```bash
 # Find process using port 8181
 Get-NetTCPConnection -LocalPort 8181 | Select-Object -Property OwningProcess
