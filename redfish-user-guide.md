@@ -32,34 +32,34 @@
    - [Adding a Device via API](#adding-a-device-via-api)
    - [Verifying Device Addition](#verifying-device-addition)
 
-5. [Using the Redfish API through curl commands](#using-the-redfish-api-through-curl-commands)
+5. [Using the Redfish API through DMTF Redfish Tool](#using-the-redfish-api-through-dmtf-redfish-tool)
 
-   - [Authentication](#authentication)
-   - [Testing Redfish Endpoints](#testing-redfish-endpoints)
+   - [About DMTF Redfish Tool](#about-dmtf-redfish-tool)
+   - [Basic Usage](#basic-usage)
+   - [Using Redfish Tool with DMT Console](#using-redfish-tool-with-dmt-console)
+   - [Redfish Tool Examples](#redfish-tool-examples)
      - [Get Service Root](#get-service-root)
      - [Get OData Service Document](#get-odata-service-document)
      - [Get Metadata Document](#get-metadata-document)
      - [Get Systems Collection](#get-systems-collection)
      - [Get Specific System Details](#get-specific-system-details)
      - [Perform Power Actions](#perform-power-actions)
-   - [Common Use Cases](#common-use-cases)
-   - [Error Handling](#error-handling)
+     - [Get System Power State](#get-system-power-state)
+   - [Advantages Over curl](#advantages-over-curl)
+   - [Additional Resources](#additional-resources-1)
 
-6. [Using the Redfish API through DMTF Redfish Tool](#using-the-redfish-api-through-dmtf-redfish-tool)
+6. [Using the Redfish API through curl commands](#using-the-redfish-api-through-curl-commands)
 
-   - [About DMTF Redfish Tool](#about-dmtf-redfish-tool)
-   - [Basic Usage](#basic-usage)
-   - [Using Redfish Tool with DMT Console](#using-redfish-tool-with-dmt-console)
-   - [Redfish Tool Examples](#redfish-tool-examples)
+   - [Authentication](#authentication)
+   - [Testing Redfish Endpoints](#testing-redfish-endpoints)
      - [Get Service Root](#get-service-root-1)
      - [Get OData Service Document](#get-odata-service-document-1)
      - [Get Metadata Document](#get-metadata-document-1)
      - [Get Systems Collection](#get-systems-collection-1)
      - [Get Specific System Details](#get-specific-system-details-1)
      - [Perform Power Actions](#perform-power-actions-1)
-     - [Get System Power State](#get-system-power-state)
-   - [Advantages Over curl](#advantages-over-curl)
-   - [Additional Resources](#additional-resources-1)
+   - [Common Use Cases](#common-use-cases)
+   - [Error Handling](#error-handling)
 
 7. [Troubleshooting](#troubleshooting)
 
@@ -95,8 +95,8 @@ This guide is organized into the following sections:
 2. **[Building the DMT Console Application](#building-the-dmt-console-application)** - Clone the repository and build the application
 3. **[Configuring and Executing the DMT Console Application](#configuring-and-executing-the-dmt-console-application)** - Configuration settings and server startup
 4. **[Adding a Device to the DMT Console](#adding-a-device-to-the-dmt-console)** - Device management procedures
-5. **[Using the Redfish API through curl commands](#using-the-redfish-api-through-curl-commands)** - API testing with curl commands
-6. **[Using the Redfish API through DMTF Redfish Tool](#using-the-redfish-api-through-dmtf-redfish-tool)** - API testing with the official DMTF Redfish tool
+5. **[Using the Redfish API through DMTF Redfish Tool](#using-the-redfish-api-through-dmtf-redfish-tool)** - API testing with the official DMTF Redfish tool
+6. **[Using the Redfish API through curl commands](#using-the-redfish-api-through-curl-commands)** - API testing with curl commands
 7. **[Troubleshooting](#troubleshooting)** - Common issues and solutions
 8. **[Additional Resources](#additional-resources)** - Documentation and reference links
 
@@ -504,62 +504,58 @@ curl http://localhost:8080/api/devices/{device-guid} \
 
   -H "Authorization: Bearer <your-jwt-token>"
 
-
 ```
+
 ---
 
-## Using the Redfish API through curl commands
+## Using the Redfish API through DMTF Redfish Tool
 
-## Authentication
+The DMTF Redfish Tool is a Python-based command-line utility that provides a more user-friendly interface for interacting with Redfish services compared to raw curl commands. It automatically handles authentication, response formatting, and provides convenient shortcuts for common operations.
 
-Most Redfish endpoints require Basic Authentication. Use the credentials as provided during the console execution:
+### About DMTF Redfish Tool
 
-**Linux/macOS:**
+The DMTF Redfish Tool is the official reference implementation tool from the Distributed Management Task Force (DMTF) for interacting with Redfish APIs. It provides:
+
+- Simplified command syntax for Redfish operations
+- Automatic JSON formatting and pretty-printing
+- Built-in authentication handling
+- Support for HTTP and HTTPS connections
+- Comprehensive coverage of Redfish API operations
+
+**Official Repository:** <https://github.com/DMTF/Redfishtool>
+
+**Note:** If you haven't already installed the Redfish tool, please refer to the [Installing Redfish Tool](#installing-redfish-tool) section in the Prerequisites.
+
+### Basic Usage
+
+The general syntax for the Redfish tool is:
 
 ```bash
-# Using curl with Basic Auth
-curl -sk -u <admin-user-name>:<admin-password> https://<http_host>:<http_port>/redfish/v1/Systems
+redfishtool [options] <command> [command-options]
 ```
 
-**Windows (Windows Terminal):**
+**Common options:**
 
-```bash
-# Using curl with Basic Auth
-curl.exe -sk -u <admin-user-name>:<admin-password> https://<http_host>:<http_port>/redfish/v1/Systems
+- `-r <host>` or `--rhost <host>`: Specify the Redfish service host
+- `-u <user>` or `--user <user>`: Username for authentication
+- `-p <password>` or `--password <password>`: Password for authentication
+- `-v` or `--verbose`: Enable verbose output
 
-# Note: Use 'curl.exe' to ensure Windows native curl is used instead of PowerShell alias
-```
+### Using Redfish Tool with DMT Console
 
-**Public endpoints (no authentication required):**
-
-- `/redfish` - Redfish version discovery
-- `/redfish/v1/` - Service root
-- `/redfish/v1/odata` - OData service document
-- `/redfish/v1/$metadata` - Metadata document
-
-## Testing Redfish Endpoints
+The following examples demonstrate how to use the DMTF Redfish tool with DMT Console for all common Redfish operations. These correspond to the same scenarios covered in the curl commands section.
 
 ### Get Service Root
 
-**Endpoint:** `GET /redfish/v1/`
+**Description:** Retrieve the Redfish service root document.
 
-**Description:** Retrieve the Redfish service root, which provides links to all major resource collections.
+**Requires Authentication:** No
 
-**Example:**
-
-**Linux/macOS:**
+This command displays the service root with available API endpoints and service information.
 
 ```bash
-curl -sk https://<http_host>:<http_port>/redfish/v1/ | jq
+redfishtool -r <http_host>:<http_port> -S Always root
 ```
-
-**Windows (Windows Terminal):**
-
-```bash
-curl.exe -sk https://<http_host>:<http_port>/redfish/v1/ | jq
-```
-
-**Note for Windows users:** Use `curl.exe` instead of `curl` to ensure the native curl executable is used, as PowerShell has a `curl` alias for `Invoke-WebRequest`.
 
 **Reference Successful Response:**
 
@@ -590,7 +586,6 @@ curl.exe -sk https://<http_host>:<http_port>/redfish/v1/ | jq
 
 **What to verify:**
 
-- ✓ Status code is 200
 - ✓ Response has `@odata.context`, `@odata.id`, `@odata.type`
 - ✓ Contains links to Systems collections
 - ✓ Header `OData-Version: 4.0` is present
@@ -598,19 +593,14 @@ curl.exe -sk https://<http_host>:<http_port>/redfish/v1/ | jq
 - ✓ `Vendor` is `Device Management Toolkit`
 - ✓ `UUID` is a valid GUID and would the same on subsequent requests
 
----
-
-### Get OData Service Document
-
-**Endpoint:** `GET /redfish/v1/odata`
+#### Get OData Service Document
 
 **Description:** Retrieve the OData service document that describes available entity sets.
 
-**Example:**
+**Requires Authentication:** No
 
 ```bash
-curl -sk https://<http_host>:<http_port>/redfish/v1/odata | jq
-
+redfishtool -r <http_host>:<http_port> -S Always odata
 ```
 
 **Reference Successful Response:**
@@ -631,22 +621,17 @@ curl -sk https://<http_host>:<http_port>/redfish/v1/odata | jq
 
 **What to verify:**
 
-- ✓ Status code is 200
 - ✓ Response contains `value` array
 - ✓ Entity sets are listed with `name`, `kind`, and `url`
 
----
-
-### Get Metadata Document
-
-**Endpoint:** `GET /redfish/v1/$metadata`
+#### Get Metadata Document
 
 **Description:** Retrieve the Redfish metadata document in XML format (OData CSDL schema).
 
-**Example:**
+**Requires Authentication:** No
 
 ```bash
-curl -sk https://<http_host>:<http_port>/redfish/v1/\$metadata
+redfishtool -r <http_host>:<http_port> -S Always metadata
 ```
 
 **Reference Successful Response:**
@@ -691,26 +676,20 @@ curl -sk https://<http_host>:<http_port>/redfish/v1/\$metadata
 
 **What to verify:**
 
-- ✓ Status code is 200
 - ✓ Content-Type is `application/xml` or `text/xml`
 - ✓ Valid XML structure with `<edmx:Edmx>` root element
 - ✓ Contains schema definitions for Redfish resources
 
----
-
-### Get Systems Collection
-
-**Endpoint:** `GET /redfish/v1/Systems`
+#### Get Systems Collection
 
 **Description:** Retrieve the collection of computer systems managed by the console.
 
 **Requires Authentication:** Yes
 
-**Example:**
+This displays all systems managed by the DMT Console.
 
 ```bash
-curl -sk -u <admin-user-name>:<admin-user-password> https://<http_host>:<http_port>/redfish/v1/Systems | jq
-
+redfishtool -r <http_host>:<http_port> -u <admin-user-name> -p <admin-user-password> -S Always Systems
 ```
 
 **Reference Successful Response:**
@@ -734,97 +713,53 @@ curl -sk -u <admin-user-name>:<admin-user-password> https://<http_host>:<http_po
 
 **What to verify:**
 
-- ✓ Status code is 200
 - ✓ Response contains `Members` array
 - ✓ `Members@odata.count` matches number of devices
 - ✓ Each member has `@odata.id` link
 
----
-
-### Get Specific System Details
-
-**Endpoint:** `GET /redfish/v1/Systems/{SystemId}`
+#### Get Specific System Details
 
 **Description:** Retrieve detailed information about a specific computer system.
 
 **Requires Authentication:** Yes
 
-**Example:**
+Replace `<system-id>` with the actual system identifier (e.g., device GUID).
 
 ```bash
-# System id is the one that is listed from the previous Systems collection response
-curl -sk -u <admin-user-name>:<admin-user-password> https://<http_host>:<http_port>/redfish/v1/Systems/<system-id> | jq
-
+redfishtool -r <http_host>:<http_port> -u <admin-user-name> -p <admin-user-password> -S Always Systems -I <device-guid>
 ```
 
 **Reference Successful Response:**
+
 ```json
 {
   "@odata.context": "/redfish/v1/$metadata#ComputerSystem.ComputerSystem",
   "@odata.id": "/redfish/v1/Systems/device-guid-12345",
   "@odata.type": "#ComputerSystem.v1_0_0.ComputerSystem",
-  "Id": "device-guid-12345",
-  "Name": "Computer System",
-  "SystemType": "Physical",
-  "PowerState": "On",
-  "BiosVersion": "1.2.3",
-  "Manufacturer": "Intel Corporation",
-  "Model": "System Model",
-  "SKU": "SKU12345",
-  "SerialNumber": "SN1234567890",
-  "UUID": "12345678-abcd-1234-abcd-123456789012",
-  "ProcessorSummary": {
-    "Count": 1,
-    "Model": "Intel(R) Core(TM) i7-8700 CPU @ 3.20GHz"
-  },
-  "MemorySummary": {
-    "TotalSystemMemoryGiB": 16
-  },
-  "Boot": {
-    "BootSourceOverrideEnabled": "Once",
-    "BootSourceOverrideTarget": "Pxe"
-  },
   "Actions": {
     "#ComputerSystem.Reset": {
-      "target": "/redfish/v1/Systems/device-guid-12345/Actions/ComputerSystem.Reset",
-      "ResetType@Redfish.AllowableValues": [
-        "On",
-        "ForceOff",
-        "ForceRestart",
-        "GracefulShutdown",
-        "PowerCycle"
-      ]
+      "target": "/redfish/v1/Systems/device-guid-12345/Actions/ComputerSystem.Reset"
+      "title": "Reset"
     }
   },
-  "Links": {
-    "Chassis": [
-      {
-        "@odata.id": "/redfish/v1/Chassis/device-guid-12345"
-      }
-    ],
-    "ManagedBy": [
-      {
-        "@odata.id": "/redfish/v1/Managers/device-guid-12345"
-      }
-    ]
-  }
+  "BiosVersion": "1.2.3",
+  "HostName": "test-host",
+  "Id": "device-guid-12345",
+  "Manufacturer": "Intel Corporation",
+  "Model": "NUC14RVH-B",
+  "Name": "device-guid-12345",
+  "PowerState": "On",
+  "SerialNumber": "SN1234567890",
+  "SystemType": "Physical",
 }
-
 ```
 
 **What to verify:**
 
-- ✓ Status code is 200
-- ✓ Response contains system properties (Id, Name, PowerState, etc.)
+- ✓ Response contains system properties ( BiosVersion, Id, Name, PowerState, etc.)
 - ✓ `Actions` object contains available operations
-- ✓ `Links` object contains related resources
 
-
----
-
-### Perform Power Actions
-
-**Endpoint:** `POST /redfish/v1/Systems/{SystemId}/Actions/ComputerSystem.Reset`
+#### Perform Power Actions
 
 **Description:** Perform power control operations on a computer system.
 
@@ -835,95 +770,105 @@ curl -sk -u <admin-user-name>:<admin-user-password> https://<http_host>:<http_po
 - `On` - Power on the system
 - `ForceOff` - Immediate power off (non-graceful)
 - `ForceRestart` - Immediate restart (non-graceful)
-- `GracefulShutdown` - Graceful OS shutdown
 - `PowerCycle` - Power cycle (off then on)
-- `GracefulRestart` - Graceful OS restart
 
-
-#### Power On
+**Power On:**
 
 ```bash
-curl -X POST \
-
-  -u admin:password123 \
-  -H "Content-Type: application/json" \
-  -d '{"ResetType": "On"}' \
-
-  http://localhost:8181/redfish/v1/Systems/device-guid-12345/Actions/ComputerSystem.Reset
-
+redfishtool -r <http_host>:<http_port> -u <admin-user-name> -p <admin-user-password> -S Always Systems -I <device-guid> reset On
 ```
 
-**Expected Response:**
-```
-HTTP/1.1 202 Accepted
-OData-Version: 4.0
-Content-Type: application/json
-
-{
-  "status": "accepted",
-  "message": "Power action 'On' initiated successfully"
-}
-
-```
-
-#### Force Off
+**Power Off (Force):**
 
 ```bash
-curl -X POST \
-
-  -u admin:password123 \
-  -H "Content-Type: application/json" \
-  -d '{"ResetType": "ForceOff"}' \
-
-  http://localhost:8181/redfish/v1/Systems/device-guid-12345/Actions/ComputerSystem.Reset
-
+redfishtool -r <http_host>:<http_port> -u <admin-user-name> -p <admin-user-password> -S Always Systems -I <device-guid> reset ForceOff
 ```
 
-#### Graceful Shutdown
+**Force Restart:**
 
 ```bash
-curl -X POST \
-
-  -u admin:password123 \
-  -H "Content-Type: application/json" \
-  -d '{"ResetType": "GracefulShutdown"}' \
-
-  http://localhost:8181/redfish/v1/Systems/device-guid-12345/Actions/ComputerSystem.Reset
-
+redfishtool -r <http_host>:<http_port> -u <admin-user-name> -p <admin-user-password> -S Always Systems -I <device-guid> reset ForceRestart
 ```
 
-#### Force Restart
+**PowerCycle:**
 
 ```bash
-curl -X POST \
-
-  -u admin:password123 \
-  -H "Content-Type: application/json" \
-  -d '{"ResetType": "ForceRestart"}' \
-
-  http://localhost:8181/redfish/v1/Systems/device-guid-12345/Actions/ComputerSystem.Reset
-
+redfishtool -r <http_host>:<http_port> -u <admin-user-name> -p <admin-user-password> -S Always Systems -I <device-guid> reset PowerCycle
 ```
 
-#### Power Cycle
+#### Get System Power State
+
+**Description:** Check the current power state of a specific system.
+
+**Requires Authentication:** Yes
 
 ```bash
-curl -X POST \
-
-  -u admin:password123 \
-  -H "Content-Type: application/json" \
-  -d '{"ResetType": "PowerCycle"}' \
-
-  http://localhost:8181/redfish/v1/Systems/device-guid-12345/Actions/ComputerSystem.Reset
-
+redfishtool -r <http_host>:<http_port> -u <admin-user-name> -p <admin-user-password> -S Always Systems -I <device-guid> | jq .PowerState
 ```
 
-**What to verify:**
+### Advantages Over curl
 
-- ✓ Status code is 202 (Accepted)
-- ✓ Header `OData-Version: 4.0` is present
-- ✓ Response contains success message
-- ✓ System power state changes (verify with GET request)
+The Redfish tool offers several advantages:
+
+- **Simpler Syntax:** No need to construct full URLs or JSON payloads
+- **Automatic Formatting:** JSON responses are automatically formatted
+- **Error Handling:** Better error messages and handling
+- **Discovery:** Built-in commands for service discovery
+- **Consistency:** Uniform interface across all Redfish operations
+
+### Additional Resources
+
+For comprehensive documentation and all available commands, refer to the DMTF Redfish Tool Repository: <https://github.com/DMTF/Redfishtool>
+
+---
+
+## Using the Redfish API through curl commands
+
+## Authentication
+
+Most Redfish endpoints require Basic Authentication. Use the credentials as provided during the console execution:
+
+**Linux/macOS:**
+
+```bash
+# Using curl with Basic Auth
+curl -sk -u <admin-user-name>:<admin-password> https://<http_host>:<http_port>/redfish/v1/Systems
+```
+
+**Windows (Windows Terminal):**
+
+```bash
+# Using curl with Basic Auth
+curl.exe -sk -u <admin-user-name>:<admin-password> https://<http_host>:<http_port>/redfish/v1/Systems
+
+# Note: Use 'curl.exe' to ensure Windows native curl is used instead of PowerShell alias
+```
+
+**Public endpoints (no authentication required):**
+
+- `/redfish` - Redfish version discovery
+- `/redfish/v1/` - Service root
+- `/redfish/v1/odata` - OData service document
+- `/redfish/v1/$metadata` - Metadata document
+
+## Testing Redfish Endpoints
+
+The following table provides curl commands for common Redfish API operations. For detailed response examples and verification steps, refer to the corresponding sections in [Redfish Tool Examples](#redfish-tool-examples).
+
+**Note for Windows users:** Use `curl.exe` instead of `curl` to ensure the native curl executable is used, as PowerShell has a `curl` alias for `Invoke-WebRequest`.
+
+| Scenario | Curl Command | Reference |
+|----------|--------------|-----------|
+| **Get Service Root**<br/>Retrieve the Redfish service root document | `curl -sk https://<http_host>:<http_port>/redfish/v1/ \| jq` | See [Get Service Root](#get-service-root) for response format and verification steps |
+| **Get OData Service Document**<br/>Retrieve the OData service document | `curl -sk https://<http_host>:<http_port>/redfish/v1/odata \| jq` | See [Get OData Service Document](#get-odata-service-document) for response format and verification steps |
+| **Get Metadata Document**<br/>Retrieve the Redfish metadata document in XML format | `curl -sk https://<http_host>:<http_port>/redfish/v1/\$metadata` | See [Get Metadata Document](#get-metadata-document) for response format and verification steps |
+| **Get Systems Collection**<br/>Retrieve all computer systems<br/>*Requires Authentication* | `curl -sk -u <admin-user-name>:<admin-password> https://<http_host>:<http_port>/redfish/v1/Systems \| jq` | See [Get Systems Collection](#get-systems-collection) for response format and verification steps |
+| **Get Specific System Details**<br/>Retrieve detailed information about a specific system<br/>*Requires Authentication* | `curl -sk -u <admin-user-name>:<admin-password> https://<http_host>:<http_port>/redfish/v1/Systems/<system-id> \| jq` | See [Get Specific System Details](#get-specific-system-details) for response format and verification steps |
+| **Power On**<br/>Power on a system<br/>*Requires Authentication* | `curl -sk -X POST -u <admin-user-name>:<admin-password> -H "Content-Type: application/json" -d '{"ResetType": "On"}' https://<http_host>:<http_port>/redfish/v1/Systems/<system-id>/Actions/ComputerSystem.Reset` | See [Perform Power Actions](#perform-power-actions) for details on all power operations |
+| **Force Off**<br/>Immediate power off (non-graceful)<br/>*Requires Authentication* | `curl -sk -X POST -u <admin-user-name>:<admin-password> -H "Content-Type: application/json" -d '{"ResetType": "ForceOff"}' https://<http_host>:<http_port>/redfish/v1/Systems/<system-id>/Actions/ComputerSystem.Reset` | See [Perform Power Actions](#perform-power-actions) for details on all power operations |
+| **Force Restart**<br/>Immediate restart (non-graceful)<br/>*Requires Authentication* | `curl -sk -X POST -u <admin-user-name>:<admin-password> -H "Content-Type: application/json" -d '{"ResetType": "ForceRestart"}' https://<http_host>:<http_port>/redfish/v1/Systems/<system-id>/Actions/ComputerSystem.Reset` | See [Perform Power Actions](#perform-power-actions) for details on all power operations |
+| **Power Cycle**<br/>Power cycle (off then on)<br/>*Requires Authentication* | `curl -sk -X POST -u <admin-user-name>:<admin-password> -H "Content-Type: application/json" -d '{"ResetType": "PowerCycle"}' https://<http_host>:<http_port>/redfish/v1/Systems/<system-id>/Actions/ComputerSystem.Reset` | See [Perform Power Actions](#perform-power-actions) for details on all power operations |
+| **Get System Power State**<br/>Check current power state<br/>*Requires Authentication* | `curl -sk -u <admin-user-name>:<admin-password> https://<http_host>:<http_port>/redfish/v1/Systems/<system-id> \| jq .PowerState` | See [Get System Power State](#get-system-power-state) for details |
 
 
 ---
@@ -1077,145 +1022,6 @@ curl -X POST \
 }
 
 ```
-
----
-
-## Using the Redfish API through DMTF Redfish Tool
-
-The DMTF Redfish Tool is a Python-based command-line utility that provides a more user-friendly interface for interacting with Redfish services compared to raw curl commands. It automatically handles authentication, response formatting, and provides convenient shortcuts for common operations.
-
-### About DMTF Redfish Tool
-
-The DMTF Redfish Tool is the official reference implementation tool from the Distributed Management Task Force (DMTF) for interacting with Redfish APIs. It provides:
-
-- Simplified command syntax for Redfish operations
-- Automatic JSON formatting and pretty-printing
-- Built-in authentication handling
-- Support for HTTP and HTTPS connections
-- Comprehensive coverage of Redfish API operations
-
-**Official Repository:** <https://github.com/DMTF/Redfishtool>
-
-**Note:** If you haven't already installed the Redfish tool, please refer to the [Installing Redfish Tool](#installing-redfish-tool) section in the Prerequisites.
-
-### Basic Usage
-
-The general syntax for the Redfish tool is:
-
-```bash
-redfishtool [options] <command> [command-options]
-```
-
-**Common options:**
-
-- `-r <host>` or `--rhost <host>`: Specify the Redfish service host
-- `-u <user>` or `--user <user>`: Username for authentication
-- `-p <password>` or `--password <password>`: Password for authentication
-- `-v` or `--verbose`: Enable verbose output
-
-### Using Redfish Tool with DMT Console
-
-The following examples demonstrate how to use the DMTF Redfish tool with DMT Console for all common Redfish operations. These correspond to the same scenarios covered in the curl commands section.
-
-### Redfish Tool Examples
-
-#### Get Service Root
-
-Retrieve the Redfish service root document:
-
-**Requires Authentication:** No
-
-```bash
-redfishtool -r <http_host>:<http_port> -S Always root
-```
-
-This command displays the service root with available API endpoints and service information.
-
-#### Get OData Service Document
-
-Retrieve the OData service document:
-
-**Requires Authentication:** No
-
-```bash
-redfishtool -r <http_host>:<http_port> -S Always odata
-```
-
-#### Get Metadata Document
-
-Access the Redfish metadata document:
-
-**Requires Authentication:** No
-
-```bash
-redfishtool -r <http_host>:<http_port> -S Always metadata
-```
-
-#### Get Systems Collection
-
-List all available computer systems:
-
-**Requires Authentication:** Yes
-
-```bash
-redfishtool -r <http_host>:<http_port> -u <admin-user-name> -p <admin-user-password> -S Always Systems
-```
-
-This displays all systems managed by the DMT Console.
-
-#### Get Specific System Details
-
-Retrieve detailed information about a specific system:
-
-```bash
-redfishtool -r <http_host>:<http_port> -u <admin-user-name> -p <admin-user-password> -S Always Systems -I <device-guid>
-```
-
-Replace `<system-id>` with the actual system identifier (e.g., device GUID).
-
-#### Perform Power Actions
-
-Execute power management operations on systems:
-
-**Power On:**
-
-```bash
-redfishtool -r <http_host>:<http_port> -u <admin-user-name> -p <admin-user-password> -S Always Systems -I <device-guid> reset On
-```
-
-**Power Off (Force):**
-
-```bash
-redfishtool -r <http_host>:<http_port> -u <admin-user-name> -p <admin-user-password> -S Always Systems -I <device-guid> reset ForceOff
-```
-
-**Force Restart:**
-
-```bash
-redfishtool -r <http_host>:<http_port> -u <admin-user-name> -p <admin-user-password> -S Always Systems -I <device-guid> reset ForceRestart
-```
-
-#### Get System Power State
-
-Check the current power state of a system:
-
-```bash
-redfishtool -r <http_host>:<http_port> -u <admin-user-name> -p <admin-user-password> -S Always Systems -I <device-guid> | jq .PowerState
-```
-
-### Advantages Over curl
-
-The Redfish tool offers several advantages:
-
-- **Simpler Syntax:** No need to construct full URLs or JSON payloads
-- **Automatic Formatting:** JSON responses are automatically formatted
-- **Error Handling:** Better error messages and handling
-- **Discovery:** Built-in commands for service discovery
-- **Consistency:** Uniform interface across all Redfish operations
-
-### Additional Resources
-
-For comprehensive documentation and all available commands, refer to the DMTF Redfish Tool Repository: <https://github.com/DMTF/Redfishtool>
 
 ---
 
