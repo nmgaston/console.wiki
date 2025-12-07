@@ -1155,7 +1155,6 @@ $env:HTTP_PORT=9090
 - [curl](https://curl.se/) - Command-line HTTP client
 - [jq](https://stedolan.github.io/jq/) - JSON processor
 
-
 ## Example Scripts
 
 ### Complete System Check Script
@@ -1163,7 +1162,7 @@ $env:HTTP_PORT=9090
 ```bash
 #!/bin/bash
 
-BASE_URL="http://localhost:8181"
+BASE_URL="https://localhost:8181"
 CREDENTIALS="admin:password123"
 
 echo "=== Redfish API Health Check ==="
@@ -1171,20 +1170,20 @@ echo ""
 
 # Test service root
 echo "1. Testing Service Root..."
-curl -s $BASE_URL/redfish/v1 | jq '.Name'
+curl -sk $BASE_URL/redfish/v1/ | jq '.Name'
 
 # Test systems collection
 echo "2. Testing Systems Collection..."
-SYSTEM_COUNT=$(curl -s -u $CREDENTIALS $BASE_URL/redfish/v1/Systems | jq '.["Members@odata.count"]')
+SYSTEM_COUNT=$(curl -sk -u $CREDENTIALS $BASE_URL/redfish/v1/Systems | jq '.["Members@odata.count"]')
 echo "   Found $SYSTEM_COUNT systems"
 
 # Test each system
 echo "3. Testing Individual Systems..."
-SYSTEMS=$(curl -s -u $CREDENTIALS $BASE_URL/redfish/v1/Systems | jq -r '.Members[].["@odata.id"]')
+SYSTEMS=$(curl -sk -u $CREDENTIALS $BASE_URL/redfish/v1/Systems | jq -r '.Members[]."@odata.id"')
 
 for system in $SYSTEMS; do
   echo "   - $system"
-  POWER_STATE=$(curl -s -u $CREDENTIALS "$BASE_URL$system" | jq -r '.PowerState')
+  POWER_STATE=$(curl -sk -u $CREDENTIALS "$BASE_URL$system" | jq -r '.PowerState')
   echo "     PowerState: $POWER_STATE"
 done
 
@@ -1194,6 +1193,7 @@ echo "=== Health Check Complete ==="
 ```
 
 Save as `redfish-health-check.sh`, make executable, and run:
+
 ```bash
 chmod +x redfish-health-check.sh
 ./redfish-health-check.sh
