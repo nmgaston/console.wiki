@@ -38,11 +38,7 @@
      - [Step 1: Configure Environment Variables](#step-1-configure-environment-variables)
      - [Step 2: Log in to the Console](#step-2-log-in-to-the-console)
      - [Step 3: Verify Authentication](#step-3-verify-authentication)
-     - [Step 4A: CCM Profile Creation (Recommended)](#step-4a-ccm-profile-creation-recommended)
-       - [Step 4A.1: Create a CCM Profile](#step-4a1-create-a-ccm-profile)
-     - [Step 4B: ACM Profile Creation (Enterprise)](#step-4b-acm-profile-creation-enterprise)
-       - [Step 4B.1: Create a Domain](#step-4b1-create-a-domain)
-       - [Step 4B.2: Create an ACM Profile](#step-4b2-create-an-acm-profile)
+     - [Step 4: Create a CCM Profile](#step-4-create-a-ccm-profile)
      - [Step 5: Export the Profile](#step-5-export-the-profile)
      - [Troubleshooting Profile Creation](#troubleshooting-profile-creation)
      - [Next Steps](#next-steps)
@@ -162,7 +158,6 @@ graph TB
 - **Memory:** Minimum 4GB RAM
 - **Disk Space:** At least 2GB free space
 - **Network:** Active network connection for device communication
-- **Provisioning Certificate**: A valid provisioning certificate for ACM activation (if using ACM) as desribed in [Create Profiles - ACM Activation Provisioning Certificate](<https://device-management-toolkit.github.io/docs/2.29/GetStarted/Enterprise/createProfileACM/#provisioning-certificate>)
 
 ### Required Tools
 
@@ -464,54 +459,36 @@ To add a device to the DMT Console, ensure:
 - You have device credentials (username/password)
 - AMT firmware version is supported (typically 11.x or higher)
 
-### Create and Export Activation Profiles
+### Create and Export CCM Activation Profiles
 
 #### Overview
 
-Before you can add and activate Intel AMT devices, you must create an activation profile. The DMT Console supports two activation modes:
+Before you can add and activate Intel AMT devices, you must create an activation profile. The DMT Console supports two activation modes: Client Control Mode and Admin Control Mode. This section focuses on creating and exporting a CCM (Client Control Mode) activation profile using the DMT Console's REST API.
 
-**CCM (Client Control Mode) - Recommended for Getting Started:**
+**CCM (Client Control Mode):**
 
 - Password-based authentication
-- Simpler setup process
+- Simple setup process
 - No provisioning certificate required
-- Ideal for testing, smaller deployments, and quick setup
+- Ideal for testing, deployments, and quick setup
 - Requires user consent for remote operations
-
-**ACM (Admin Control Mode) - For Enterprise Production:**
-
-- Certificate-based authentication
-- Enterprise-grade security
-- Requires valid provisioning certificate from trusted Certificate Authority
-- Enables unattended remote management
-- Suitable for production enterprise environments
-
-> **Recommendation:** Start with CCM profile creation for easier setup. Switch to ACM when you need enterprise-grade security and unattended remote management.
 
 **Prerequisites:**
 
 - DMT Console must be running
 - Admin credentials for the console
-- **For ACM only:** Valid provisioning certificate (.pfx file) - see [ACM Activation What You'll Need](https://device-management-toolkit.github.io/docs/2.29/GetStarted/Enterprise/createProfileACM/#what-youll-need)
 
 **Workflow Overview:**
 
-This section describes the complete workflow for creating activation profiles, following the procedures documented in [Create Profiles - ACM Activation](<https://device-management-toolkit.github.io/docs/2.29/GetStarted/Enterprise/createProfileACM/>), [Create Profiles - CCM Activation](<https://device-management-toolkit.github.io/docs/2.29/GetStarted/Enterprise/createProfileCCM/>), and [Export Profile](<https://device-management-toolkit.github.io/docs/2.29/GetStarted/Enterprise/exportProfile/>). The workflow uses APIs described in [Remote Provisioning Server](<https://device-management-toolkit.github.io/docs/2.29/APIs/indexRPS/>) and [Management Provisioning Server](<https://device-management-toolkit.github.io/docs/2.29/APIs/indexMPS/>).
+This section describes the complete workflow for creating CCM activation profiles, following the procedures documented in [Create Profiles - CCM Activation](<https://device-management-toolkit.github.io/docs/2.29/GetStarted/Enterprise/createProfileCCM/>) and [Export Profile](<https://device-management-toolkit.github.io/docs/2.29/GetStarted/Enterprise/exportProfile/>). The workflow uses APIs described in [Remote Provisioning Server](<https://device-management-toolkit.github.io/docs/2.29/APIs/indexRPS/>) and [Management Provisioning Server](<https://device-management-toolkit.github.io/docs/2.29/APIs/indexMPS/>).
 
-**Common Steps (All Profiles):**
+**Workflow Steps:**
 
 1. **Configure environment variables** - Set up connection and authentication parameters
 2. **Log in to console** - Authenticate and obtain JWT token
 3. **Verify authentication** - Confirm successful login
-
-**Choose Your Activation Mode:**
-
-- **Step 4A: [CCM Profile Creation](#step-4a-ccm-profile-creation-recommended)** (Recommended) - 1 step to create profile
-- **Step 4B: [ACM Profile Creation](#step-4b-acm-profile-creation-enterprise)** (Enterprise) - 2 steps to create domain and profile
-
-**Final Common Step:**
-
-5. **Export the profile** - Generate encrypted YAML file for device activation (same for both CCM and ACM)
+4. **Create CCM profile** - Define activation profile settings
+5. **Export the profile** - Generate encrypted YAML file for device activation
 
 > **NOTE:** The reference commands are provided for Linux-based systems. For Windows platforms, adapt the environment variable syntax using PowerShell conventions (e.g., `$env:VARIABLE_NAME="value"`).
 
@@ -536,21 +513,11 @@ export ADMIN_PASSWORD=<admin-password>    # Console admin password
 **Profile Configuration:**
 
 ```bash
-export PROFILE_NAME=<profile-name>        # Profile name (e.g., ccmProfile or acmProfile)
+export PROFILE_NAME=<profile-name>        # Profile name (e.g., ccmProfile)
 export AMT_PASSWORD=<amt-device-password> # AMT admin password for activated devices
 ```
 
-**For ACM Only - Provisioning Certificate:**
-
-```bash
-export PROVISIONING_CERT_PATH=<path/to/provisioning/certificate.pfx>  # Path to .pfx certificate file
-export PROVISIONING_CERT_PASSWORD=<provisioning-cert-password>        # Certificate password
-export DOMAIN_NAME=<domain-name>          # Domain identifier (e.g., vprodemo)
-export DOMAIN_SUFFIX=<domain-suffix>      # Domain suffix (e.g., vprodemo.com) - must be unique per tenant
-export MEBX_PASSWORD=<mebx-password>      # MEBx password for BIOS extension
-```
-
-**Example Configuration for CCM:**
+**Example Configuration:**
 
 ```bash
 export HTTP_HOST=localhost
@@ -561,23 +528,7 @@ export PROFILE_NAME=ccmProfile
 export AMT_PASSWORD=Password@123
 ```
 
-**Example Configuration for ACM:**
-
-```bash
-export HTTP_HOST=localhost
-export HTTP_PORT=8181
-export ADMIN_USERNAME=admin
-export ADMIN_PASSWORD=Password@123
-export PROFILE_NAME=acmProfile
-export AMT_PASSWORD=Password@123
-export PROVISIONING_CERT_PATH=~/certificate.pfx
-export PROVISIONING_CERT_PASSWORD=Password@123
-export DOMAIN_NAME=test-vprodemo
-export DOMAIN_SUFFIX=test-vprodemo.com
-export MEBX_PASSWORD=Password@123
-```
-
-**Windows (PowerShell) Example for CCM:**
+**Windows (PowerShell) Example:**
 
 ```powershell
 $env:HTTP_HOST="localhost"
@@ -610,10 +561,10 @@ echo "Token received is : $JWT_TOKEN"
 **Expected Response:**
 
 ```json
+HTTP Response Code: 200
 {
   "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJleHAiOjE3NjUyMDIyMzd9.TV8f1dK8G_u1QoPIp9XIcT0wfmXSkSLaPd4MS-hcNVY"
 }
-HTTP Response Code: 200
 ```
 
 **Verify Success:**
@@ -630,7 +581,7 @@ HTTP Response Code: 200
 **What this does:** Makes an authenticated API call to retrieve device statistics. This simple GET request verifies that your JWT token is working correctly before proceeding with profile creation.
 
 ```bash
-curl -sk -w "\nHTTP Response Code: %{http_code}\n" \
+curl -sk -w "\nHTTP Response Code: %{http_code}\n" -o >(jq) \
   https://$HTTP_HOST:$HTTP_PORT/api/v1/devices/stats \
   -H "Authorization: Bearer $JWT_TOKEN"
 ```
@@ -638,12 +589,13 @@ curl -sk -w "\nHTTP Response Code: %{http_code}\n" \
 **Expected Response:**
 
 ```json
+HTTP Response Code: 200
 {
   "totalCount": 0,
   "connectedCount": 0,
   "disconnectedCount": 0
 }
-HTTP Response Code: 200
+
 ```
 
 **Verify Success:**
@@ -654,11 +606,7 @@ HTTP Response Code: 200
 
 ---
 
-### Step 4A: CCM Profile Creation (Recommended)
-
-This simpler workflow is ideal for getting started, testing, and smaller deployments.
-
-#### Step 4A.1: Create a CCM Profile
+### Step 4: Create a CCM Profile
 
 **Purpose:** Create a CCM activation profile with device configuration settings for password-based authentication.
 
@@ -706,139 +654,7 @@ HTTP Response Code: 201
 - Activation mode is set to "ccmactivate"
 - `tlsMode` and `tlsSigningAuthority` are null (CCM doesn't use certificates)
 
-**Key Advantages of CCM:**
-
-- ✅ No domain or provisioning certificate required
-- ✅ Simpler setup process (1 step vs. 2 steps for ACM, plus common export)
-- ✅ Quick to get started
-- ✅ Ideal for development and testing
-
-**Note:** CCM requires user consent for remote operations. For unattended remote management, use [Step 4B: ACM Profile Creation](#step-4b-acm-profile-creation-enterprise) instead.
-
----
-
-### Step 4B: ACM Profile Creation (Enterprise)
-
-This workflow provides enterprise-grade security with certificate-based authentication and supports unattended remote management.
-
-#### Step 4B.1: Create a Domain
-
-**Purpose:** Upload your provisioning certificate to the console and associate it with a domain.
-
-**What this does:** Creates a domain profile that links your provisioning certificate with a domain suffix. The certificate will be used to establish trust when activating devices in ACM mode. The domain suffix must be unique per tenant.
-
-**Key Parameters:**
-
-- `profileName`: Identifier for this domain (e.g., test-vprodemo)
-- `domainSuffix`: Must be unique per tenant and should match your certificate's intended use (e.g., test-vprodemo.com)
-- `provisioningCert`: Base64-encoded .pfx certificate file
-- `provisioningCertPassword`: Password to decrypt the certificate
-
-**Certificate Requirements:** You must have a valid provisioning certificate from a trusted Certificate Authority. Refer to [ACM Activation What You'll Need](https://device-management-toolkit.github.io/docs/2.29/GetStarted/Enterprise/createProfileACM/#what-youll-need) for detailed certificate requirements.
-
-```bash
-# Encode the certificate file to base64
-CERT=$(base64 -w 0 $PROVISIONING_CERT_PATH)
-
-# Create the domain profile
-curl -sk -X POST \
-  "https://$HTTP_HOST:$HTTP_PORT/api/v1/admin/domains" \
-  -H "Authorization: Bearer $JWT_TOKEN" \
-  -H "Content-Type: application/json" \
-  --data-raw '{"profileName":"'$DOMAIN_NAME'","domainSuffix":"'$DOMAIN_SUFFIX'","provisioningCert":"'$CERT'","provisioningCertPassword":"'$PROVISIONING_CERT_PASSWORD'","version":"","provisioningCertStorageFormat":"string"}' | jq
-```
-
-**Expected Response:**
-
-```json
-{
-  "profileName": "test-vprodemo",
-  "domainSuffix": "test-vprodemo.com",
-  "provisioningCert": "MII...",
-  "provisioningCertStorageFormat": "string",
-  "provisioningCertPassword": "password",
-  "expirationDate": "2026-05-27T14:15:43Z",
-  "tenantId": "00000000-0000-0000-0000-000000000000"
-}
-HTTP Response Code: 201
-```
-
-**Verify Success:**
-
-- HTTP Response Code should be **201** (Created)
-- Response includes `expirationDate` from your certificate
-- Domain is created with the specified `domainSuffix`
-- No error messages in console logs
-
-**Common Issues:**
-
-- **HTTP 400** with "unique constraint violation": Domain suffix already exists - choose a different suffix
-- **Certificate not found**: Verify `PROVISIONING_CERT_PATH` points to a valid .pfx file
-- **Invalid certificate password**: Verify `PROVISIONING_CERT_PASSWORD` is correct
-
-#### Step 4B.2: Create an ACM Profile
-
-**Purpose:** Create an ACM activation profile with device configuration settings.
-
-**What this does:** Defines the activation mode (ACM), security settings, remote management features, and device credentials that will be applied when activating devices with this profile.
-
-**Key Profile Settings:**
-
-- **Activation Mode**: `acmactivate` - Enables Admin Control Mode with certificate-based security
-- **Credentials**: AMT password and MEBx password for device administration
-- **Network**: DHCP and IP synchronization enabled
-- **Remote Features**: KVM (Remote Desktop), SOL (Serial Over LAN), IDER (Remote Media) enabled
-- **TLS Mode**: Mode 2 with self-signed certificate authority
-- **User Consent**: None - allows remote operations without user interaction
-
-**Profile Parameters Explained:**
-
-- `profileName`: Identifier for this profile
-- `activation`: Set to "acmactivate" for ACM mode
-- `amtPassword`: Admin password for Intel AMT (will be set on activated devices)
-- `mebxPassword`: Password for MEBx BIOS extension access
-- `dhcpEnabled`: Use DHCP for network configuration (recommended)
-- `tlsMode`: TLS security mode (2 = server authentication required)
-- `kvmEnabled`, `solEnabled`, `iderEnabled`: Enable remote management features
-- `userConsent`: "None" allows unattended remote operations
-
-```bash
-curl -sk -w "\nHTTP Response Code: %{http_code}\n" -X POST \
-  "https://$HTTP_HOST:$HTTP_PORT/api/v1/admin/profiles" \
-  -H "Authorization: Bearer $JWT_TOKEN" \
-  -H "Content-Type: application/json" \
-  --data-raw '{"profileName":"'$PROFILE_NAME'","activation":"acmactivate","generateRandomPassword":false,"amtPassword":"'$AMT_PASSWORD'","generateRandomMEBxPassword":false,"mebxPassword":"'$MEBX_PASSWORD'","dhcpEnabled":true,"ipSyncEnabled":true,"localWifiSyncEnabled":false,"ciraConfigName":null,"ieee8021xProfileName":null,"wifiConfigs":[],"tlsMode":2,"tlsSigningAuthority":"SelfSigned","version":"","userConsent":"None","iderEnabled":true,"kvmEnabled":true,"solEnabled":true,"uefiWifiSyncEnabled":false,"tags":[]}'
-```
-
-**Expected Response:**
-
-```json
-{
-  "profileName": "testAcmProfile",
-  "activation": "acmactivate",
-  "amtPassword": "password",
-  "mebxPassword": "passwordx",
-  "generateRandomPassword": false,
-  "generateRandomMEBxPassword": false,
-  "dhcpEnabled": true,
-  "ipSyncEnabled": true,
-  "tlsMode": 2,
-  "tlsSigningAuthority": "SelfSigned",
-  "userConsent": "None",
-  "iderEnabled": true,
-  "kvmEnabled": true,
-  "solEnabled": true,
-  "tenantId": "00000000-0000-0000-0000-000000000000"
-}
-HTTP Response Code: 201
-```
-
-**Verify Success:**
-
-- HTTP Response Code should be **201** (Created)
-- Profile is created with all specified settings
-- Profile name matches `$PROFILE_NAME`
-- Activation mode is set to "acmactivate"
+**Note:** CCM requires user consent for remote operations.
 
 ---
 
@@ -846,19 +662,13 @@ HTTP Response Code: 201
 
 **Purpose:** Generate an encrypted profile file that can be used to activate Intel AMT devices.
 
-**What this does:** Exports the profile (CCM or ACM) into an encrypted YAML file. For ACM profiles, this includes the domain certificate. This file contains all the configuration and security credentials needed for device activation. The profile is encrypted for security, and you'll receive an encryption key that must be used to decrypt the profile during device activation.
+**What this does:** Exports the CCM profile into an encrypted YAML file. This file contains all the configuration and security credentials needed for device activation. The profile is encrypted for security, and you'll receive an encryption key that must be used to decrypt the profile during device activation.
 
 **Important:** Store the encryption key securely - you'll need it to activate devices using this profile.
 
 **Command:**
 
 ```bash
-# For ACM profiles (includes domain parameter)
-RESPONSE=$(curl -sk -w "\n%{http_code}" \
-  "https://$HTTP_HOST:$HTTP_PORT/api/v1/admin/profiles/export/$PROFILE_NAME?domainName=$DOMAIN_NAME" \
-  -H "Authorization: Bearer $JWT_TOKEN")
-
-# For CCM profiles (no domain parameter needed)
 RESPONSE=$(curl -sk -w "\n%{http_code}" \
   "https://$HTTP_HOST:$HTTP_PORT/api/v1/admin/profiles/export/$PROFILE_NAME" \
   -H "Authorization: Bearer $JWT_TOKEN")
@@ -882,21 +692,21 @@ echo "Encryption Key: $(echo "$RESPONSE_BODY" | jq -r '.key')"
 
 ```bash
 HTTP Response Code: 200
+Profile saved to: filename.yaml
 Encryption Key: OpytsKVO+sQ2EkNAl9ju6aUAnq3ZmBqn
 ```
 
 **Verify Success:**
 
 - HTTP Response Code should be **200** (OK)
-- Profile file is created (e.g., `ccmProfile.yaml` or `acmProfile.yaml`) - typically 10-15KB in size
+- Profile file is created (e.g., `ccmProfile.yaml`) - typically 10-15KB in size
 - Encryption key is displayed (32-character alphanumeric string)
 - File contains base64-encoded encrypted content
 
 **What's in the exported file:**
 
 - Profile configuration (activation mode, passwords, features)
-- For ACM: Domain information and provisioning certificate
-- For CCM: Password-based authentication settings
+- Password-based authentication settings
 - All settings encrypted for security
 - Can be used with RPC (Remote Provisioning Client) for device activation
 
@@ -907,22 +717,6 @@ Encryption Key: OpytsKVO+sQ2EkNAl9ju6aUAnq3ZmBqn
 - **Symptom:** HTTP 401 (Unauthorized) error during any step
 - **Solution:** JWT tokens expire after ~1 hour. Re-run Step 2 (Login) to obtain a fresh token
 
-**Issue: Domain Suffix Already Exists**
-
-- **Symptom:** HTTP 400 with "unique constraint violation" error
-- **Solution:** Domain suffix must be unique per tenant. Use a different domain suffix value
-
-**Issue: Certificate File Not Found**
-
-- **Symptom:** `base64: cannot open file` error or empty certificate
-- **Solution:** Verify `PROVISIONING_CERT_PATH` points to a valid .pfx file
-- **Check:** Run `ls -lh $PROVISIONING_CERT_PATH` to confirm file exists
-
-**Issue: Invalid Certificate Password**
-
-- **Symptom:** Certificate validation errors during domain creation
-- **Solution:** Verify `PROVISIONING_CERT_PASSWORD` is correct for your certificate
-
 **Issue: Profile Creation Fails**
 
 - **Symptom:** HTTP 400 error with validation messages
@@ -931,7 +725,7 @@ Encryption Key: OpytsKVO+sQ2EkNAl9ju6aUAnq3ZmBqn
 
 #### Next Steps
 
-After successfully creating your activation profile (CCM or ACM), you can:
+After successfully creating your CCM activation profile, you can:
 
 1. **Activate Devices:** Use RPC (Remote Provisioning Client) to activate Intel AMT devices
    - [Device Activation Guide](https://device-management-toolkit.github.io/docs/2.29/GetStarted/Enterprise/activateDevice/)
@@ -946,11 +740,11 @@ After successfully creating your activation profile (CCM or ACM), you can:
 
 **Purpose:** Add an activated Intel AMT device to the DMT Console for management.
 
-**What this does:** Registers an activated device with the console by providing its connection details and credentials. Once added, the device can be managed through the Redfish API and console interface. The device must be already activated using either CCM or ACM profile before adding it to the console.
+**What this does:** Registers an activated device with the console by providing its connection details and credentials. Once added, the device can be managed through the Redfish API and console interface. The device must be already activated using a CCM profile before adding it to the console.
 
 **Prerequisites:**
 
-- Device must be activated with Intel AMT (using CCM or ACM profile)
+- Device must be activated with Intel AMT (using CCM profile)
 - Device must be network accessible from the console
 - Valid JWT token from [Step 2: Log in to the Console](#step-2-log-in-to-the-console)
 - Device AMT credentials (same as `$AMT_PASSWORD` used during profile creation)
@@ -987,6 +781,7 @@ curl -sk -w "\nHTTP Response Code: %{http_code}\n" -o >(jq) -X POST \
 **Expected Response:**
 
 ```json
+HTTP Response Code: 200
 {
   "connectionStatus": false,
   "mpsInstance": "",
@@ -1003,7 +798,6 @@ curl -sk -w "\nHTTP Response Code: %{http_code}\n" -o >(jq) -X POST \
   "allowSelfSigned": true,
   "certHash": ""
 }
-HTTP Response Code: 200
 ```
 
 **Verify Success:**
@@ -1033,6 +827,7 @@ curl -sk -w "\nHTTP Response Code: %{http_code}\n" -o >(jq) \
 **Expected Response:**
 
 ```json
+HTTP Response Code: 200
 [
   {
     "connectionStatus": false,
@@ -1051,7 +846,6 @@ curl -sk -w "\nHTTP Response Code: %{http_code}\n" -o >(jq) \
     "certHash": ""
   }
 ]
-HTTP Response Code: 200
 ```
 
 #### Get Specific Device Details
