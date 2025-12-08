@@ -118,11 +118,11 @@ The following diagram illustrates the connections between components:
 ```mermaid
 graph TB
     subgraph "Admin Machine"
-        A[DMT Console<br/>Redfish Service<br/>Port 8181]
+        A[DMT Console<br/>with Redfish Service<br/>Port 8181]
         B[curl]
         C[Redfish Tool]
 
-        B -.->|API Requests <br/>/redfish/v1/..| A
+        B -.->|API Requests <br/>/redfish/v1/.. <br/>/api/v1/..| A
         C -.->|API Requests <br/>/redfish/v1/..| A
     end
 
@@ -207,7 +207,7 @@ go version
 # Run the MSI installer (double-click or use command line)
 msiexec /i go1.24.0.windows-amd64.msi /quiet
 
-# Verify installation (open new Windows Terminal window)
+# Verify installation (open new Command Prompt window)
 go version
 
 # Go will be installed to C:\Program Files\Go by default
@@ -284,7 +284,7 @@ pip install redfishtool==1.1.8
 redfishtool -V
 ```
 
-**Windows (Windows Terminal):**
+**Windows (Command Prompt):**
 
 ```bash
 # Install specific version via pip
@@ -314,7 +314,7 @@ ls -la
 # You should see directories like: cmd/, pkg/, internal/, config/, etc.
 ```
 
-**Windows (Windows Terminal):**
+**Windows (Command Prompt):**
 
 ```bash
 # Clone the DMT Console repository
@@ -338,7 +338,7 @@ cd /path/to/console
 go build -o console ./cmd/app
 ```
 
-**Windows (Windows Terminal):**
+**Windows (Command Prompt):**
 
 ```bash
 # Navigate to the project root
@@ -357,7 +357,7 @@ go build -o console.exe .\cmd\app
 ls -lh ./console
 ```
 
-**Windows (Windows Terminal):**
+**Windows (Command Prompt):**
 
 ```bash
 # Check the binary exists
@@ -387,10 +387,10 @@ override only the following information through the environement variables.
 **Linux:**
 
 ```bash
-HTTP_PORT=9090 HTTP_HOST=localhost AUTH_ADMIN_USERNAME=<admin-user-name> AUTH_ADMIN_PASSOWRD=<admin-password> APP_ENCRYPTION_KEY="my-encyrption-key" ./console -config config/config.yml
+HTTP_PORT=8181 HTTP_HOST=localhost AUTH_ADMIN_USERNAME=<admin-user-name> AUTH_ADMIN_PASSWORD=<admin-password> APP_ENCRYPTION_KEY="my-encryption-key" ./console -config config/config.yml
 ```
 
-**Windows (Windows Terminal):**
+**Windows (Command Prompt):**
 
 ```bash
 $env:HTTP_PORT=9090
@@ -1496,7 +1496,7 @@ Most Redfish endpoints require Basic Authentication. Use the credentials as prov
 curl -sk -u <admin-user-name>:<admin-password> https://<http_host>:<http_port>/redfish/v1/Systems
 ```
 
-**Windows (Windows Terminal):**
+**Windows (Command Prompt):**
 
 ```bash
 # Using curl with Basic Auth
@@ -1786,7 +1786,7 @@ HTTP_PORT=9090 ./console
 
 ```
 
-**Windows (Windows Terminal):**
+**Windows (Command Prompt):**
 
 ```bash
 # Find process using port 8181
