@@ -962,8 +962,6 @@ export DEVICE_HOSTNAME=<device-hostname-or-ip>    # Device hostname or IP addres
 export DEVICE_FRIENDLY_NAME=<friendly-name>       # Descriptive name for the device
 export DEVICE_USERNAME=admin                      # AMT username (typically 'admin')
 export DEVICE_PASSWORD=<amt-password>             # AMT password (same as profile AMT password)
-export USE_TLS=true                               # Use TLS for secure connection
-export ALLOW_SELF_SIGNED=true                     # Allow self-signed certificates
 ```
 
 **Example Configuration:**
@@ -973,42 +971,37 @@ export DEVICE_HOSTNAME=1.2.3.4
 export DEVICE_FRIENDLY_NAME="Conference Room Device"
 export DEVICE_USERNAME=admin
 export DEVICE_PASSWORD=Password@123
-export USE_TLS=true
-export ALLOW_SELF_SIGNED=true
 ```
 
 #### Add a Device
 
 ```bash
-curl -sk -w "\nHTTP Response Code: %{http_code}\n" -X POST \
+curl -sk -w "\nHTTP Response Code: %{http_code}\n" -o >(jq) -X POST \
   "https://$HTTP_HOST:$HTTP_PORT/api/v1/devices" \
   -H "Accept: application/json, text/plain, */*" \
   -H "Authorization: Bearer $JWT_TOKEN" \
   -H "Content-Type: application/json" \
-  --data-raw '{"hostname":"'$DEVICE_HOSTNAME'","friendlyName":"'$DEVICE_FRIENDLY_NAME'","username":"'$DEVICE_USERNAME'","password":"'$DEVICE_PASSWORD'","tenantId":"","useTLS":'$USE_TLS',"allowSelfSigned":'$ALLOW_SELF_SIGNED',"tags":[]}'
+  --data-raw "{\"hostname\":\"$DEVICE_HOSTNAME\",\"friendlyName\":\"$DEVICE_FRIENDLY_NAME\",\"username\":\"$DEVICE_USERNAME\",\"password\":\"$DEVICE_PASSWORD\",\"tenantId\":\"\",\"useTLS\":true,\"allowSelfSigned\":true,\"tags\":[]}"
 ```
 
 **Expected Response:**
 
 ```json
 {
-  "guid": "4c4c4544-004a-3510-8047-b8c04f563432",
+  "connectionStatus": false,
+  "mpsInstance": "",
   "hostname": "1.2.3.4",
+  "guid": "7b7f775e-c970-4fd9-8230-1da7c00f11f4",
+  "mpsusername": "",
   "tags": [],
-  "connectionStatus": true,
-  "mpsInstance": "mps-instance-1",
-  "deviceInfo": {
-    "fwVersion": "16.1.25",
-    "fwBuild": "3347",
-    "fwSku": "16392",
-    "currentMode": "acm",
-    "features": "KVM, SOL, IDER",
-    "ipAddress": "1.2.3.4"
-  },
+  "tenantId": "",
+  "friendlyName": "Conference Room Device",
+  "dnsSuffix": "",
   "username": "admin",
+  "password": "",
   "useTLS": true,
   "allowSelfSigned": true,
-  "tenantId": ""
+  "certHash": ""
 }
 HTTP Response Code: 200
 ```
@@ -1032,7 +1025,7 @@ HTTP Response Code: 200
 **Purpose:** Retrieve a list of all devices registered in the console.
 
 ```bash
-curl -sk -w "\nHTTP Response Code: %{http_code}\n" \
+curl -sk -w "\nHTTP Response Code: %{http_code}\n" -o >(jq) \
   "https://$HTTP_HOST:$HTTP_PORT/api/v1/devices" \
   -H "Authorization: Bearer $JWT_TOKEN"
 ```
@@ -1042,11 +1035,20 @@ curl -sk -w "\nHTTP Response Code: %{http_code}\n" \
 ```json
 [
   {
-    "guid": "4c4c4544-004a-3510-8047-b8c04f563432",
+    "connectionStatus": false,
+    "mpsInstance": "",
     "hostname": "1.2.3.4",
+    "guid": "1dc41c82-8292-4b70-a235-4b6690500913",
+    "mpsusername": "",
+    "tags": null,
+    "tenantId": "",
     "friendlyName": "Conference Room Device",
-    "connectionStatus": true,
-    "mpsInstance": "mps-instance-1"
+    "dnsSuffix": "",
+    "username": "admin",
+    "password": "",
+    "useTLS": true,
+    "allowSelfSigned": true,
+    "certHash": ""
   }
 ]
 HTTP Response Code: 200
@@ -1065,7 +1067,7 @@ export DEVICE_GUID=<device-guid>  # GUID from device list or add response
 **Get Device:**
 
 ```bash
-curl -sk -w "\nHTTP Response Code: %{http_code}\n" \
+curl -sk -w "\nHTTP Response Code: %{http_code}\n" -o >(jq) \
   "https://$HTTP_HOST:$HTTP_PORT/api/v1/devices/$DEVICE_GUID" \
   -H "Authorization: Bearer $JWT_TOKEN"
 ```
@@ -1073,27 +1075,22 @@ curl -sk -w "\nHTTP Response Code: %{http_code}\n" \
 **Expected Response:**
 
 ```json
+HTTP Response Code: 200
 {
-  "guid": "4c4c4544-004a-3510-8047-b8c04f563432",
-  "hostname": "1.2.3.4",
-  "friendlyName": "Conference Room Device",
-  "tags": [],
-  "connectionStatus": true,
-  "mpsInstance": "mps-instance-1",
-  "deviceInfo": {
-    "fwVersion": "16.1.25",
-    "fwBuild": "3347",
-    "fwSku": "16392",
-    "currentMode": "acm",
-    "features": "KVM, SOL, IDER",
-    "ipAddress": "1.2.3.4",
-    "lastConnected": "2025-12-07T10:30:00Z",
-    "lastSeen": "2025-12-07T10:30:00Z"
-  },
+  "connectionStatus": false,
+  "mpsInstance": "",
+  "hostname": "10.49.74.134",
+  "guid": "1dc41c82-8292-4b70-a235-4b6690500913",
+  "mpsusername": "",
+  "tags": null,
+  "tenantId": "",
+  "friendlyName": "HSPE Device",
+  "dnsSuffix": "",
   "username": "admin",
+  "password": "",
   "useTLS": true,
   "allowSelfSigned": true,
-  "tenantId": ""
+  "certHash": ""
 }
 HTTP Response Code: 200
 ```
