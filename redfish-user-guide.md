@@ -33,7 +33,7 @@
 5. [Adding a Device to the DMT Console](#adding-a-device-to-the-dmt-console)
 
    - [Device Requirements](#device-requirements)
-   - [Create and Export Activation Profiles](#create-and-export-activation-profiles)
+   - [Create and Export CCM Activation Profile](#create-and-export-ccm-activation-profile)
      - [Overview](#overview)
      - [Step 1: Configure Environment Variables](#step-1-configure-environment-variables)
      - [Step 2: Log in to the Console](#step-2-log-in-to-the-console)
@@ -67,14 +67,30 @@
    - [Authentication](#authentication)
    - [Testing Redfish Endpoints](#testing-redfish-endpoints)
    - [Common Use Cases](#common-use-cases)
+     - [Use Case 1: Check Power State of All Systems](#use-case-1-check-power-state-of-all-systems)
+     - [Use Case 2: Power On All Systems](#use-case-2-power-on-all-systems)
+     - [Use Case 3: Get System Inventory](#use-case-3-get-system-inventory)
+     - [Use Case 4: Graceful Shutdown All Systems](#use-case-4-graceful-shutdown-all-systems)
    - [Error Handling](#error-handling)
+     - [Common HTTP Status Codes](#common-http-status-codes)
+     - [Error Response Format](#error-response-format)
+     - [Example: Invalid Reset Type](#example-invalid-reset-type)
 
 8. [Troubleshooting](#troubleshooting)
 
    - [Common Issues](#common-issues)
+     - [Issue 1: Connection Refused](#issue-1-connection-refused)
+     - [Issue 2: Authentication Failed](#issue-2-authentication-failed)
+     - [Issue 3: Device Not Found](#issue-3-device-not-found)
+     - [Issue 4: Power Action Fails](#issue-4-power-action-fails)
    - [Port Conflicts](#port-conflicts)
 
 9. [Additional Resources](#additional-resources)
+
+   - [Documentation](#documentation)
+   - [Tools](#tools)
+   - [Example Scripts](#example-scripts)
+     - [Complete System Check Script](#complete-system-check-script)
 
 </details>
 
@@ -459,7 +475,7 @@ To add a device to the DMT Console, ensure:
 - You have device credentials (username/password)
 - AMT firmware version is supported (typically 11.x or higher)
 
-### Create and Export CCM Activation Profiles
+### Create and Export CCM Activation Profile
 
 #### Overview
 
@@ -606,7 +622,7 @@ HTTP Response Code: 200
 
 ---
 
-### Step 4: Create a CCM Profile
+#### Step 4: Create a CCM Profile
 
 **Purpose:** Create a CCM activation profile with device configuration settings for password-based authentication.
 
@@ -644,8 +660,29 @@ curl -sk -w "\nHTTP Response Code: %{http_code}\n" -o >(jq) -X POST \
 **Expected Response:**
 
 HTTP Response Code: 201
+```json
+{
+  "profileName": "ccmProfile",
+  "activation": "ccmactivate",
+  "amtPassword": "Password@123",
+  "mebxPassword": null,
+  "dhcpEnabled": true,
+  "ipSyncEnabled": true,
+  "localWifiSyncEnabled": false,
+  "ciraConfigName": null,
+  "ieee8021xProfileName": null,
+  "wifiConfigs": [],
+  "tlsMode": null,
+  "tlsSigningAuthority": null,
+  "version": "",
+  "userConsent": "All",
+  "iderEnabled": true,
+  "kvmEnabled": true,
+  "solEnabled": true,
+  "uefiWifiSyncEnabled": false,
+  "tags": []
+}
 ```
-
 **Verify Success:**
 
 - HTTP Response Code should be **201** (Created)
@@ -658,7 +695,7 @@ HTTP Response Code: 201
 
 ---
 
-### Step 5: Export the Profile
+#### Step 5: Export the Profile
 
 **Purpose:** Generate an encrypted profile file that can be used to activate Intel AMT devices.
 
@@ -1261,12 +1298,12 @@ The following table provides curl commands for common Redfish API operations. Fo
 
 ```bash
 # Get all systems
-SYSTEMS=$(curl -s -u admin:password123 http://localhost:8181/redfish/v1/Systems | jq -r '.Members[].["@odata.id"]')
+SYSTEMS=$(curl -sk -u admin:password123 https://localhost:8181/redfish/v1/Systems | jq -r '.Members[]."@odata.id"')
 
 # Loop through each system
 for system in $SYSTEMS; do
   echo "System: $system"
-  curl -s -u admin:password123 "http://localhost:8181$system" | jq '.PowerState'
+  curl -sk -u admin:password123 "https://localhost:8181$system" | jq '.PowerState'
   echo "---"
 done
 
@@ -1276,18 +1313,16 @@ done
 
 ```bash
 # Get all systems
-SYSTEMS=$(curl -s -u admin:password123 http://localhost:8181/redfish/v1/Systems | jq -r '.Members[].["@odata.id"]')
+SYSTEMS=$(curl -sk -u admin:password123 https://localhost:8181/redfish/v1/Systems | jq -r '.Members[]."@odata.id"')
 
 # Power on each system
 for system in $SYSTEMS; do
   echo "Powering on: $system"
-  curl -X POST \
-
+  curl -sk -X POST \
     -u admin:password123 \
     -H "Content-Type: application/json" \
     -d '{"ResetType": "On"}' \
-
-    "http://localhost:8181${system}/Actions/ComputerSystem.Reset"
+    "https://localhost:8181${system}/Actions/ComputerSystem.Reset"
   echo ""
 done
 
@@ -1299,37 +1334,24 @@ done
 # Get detailed system information
 SYSTEM_ID="device-guid-12345"
 
-curl -s -u admin:password123 \
-  http://localhost:8181/redfish/v1/Systems/$SYSTEM_ID | jq '{
-    Id: .Id,
-    Name: .Name,
-    PowerState: .PowerState,
-    Manufacturer: .Manufacturer,
-    Model: .Model,
-    SerialNumber: .SerialNumber,
-    BiosVersion: .BiosVersion,
-    ProcessorCount: .ProcessorSummary.Count,
-    MemoryGB: .MemorySummary.TotalSystemMemoryGiB
-  }'
-
+curl -sk -u admin:password123 \
+  https://localhost:8181/redfish/v1/Systems/$SYSTEM_ID | jq
 ```
 
 ### Use Case 4: Graceful Shutdown All Systems
 
 ```bash
 # Get all systems
-SYSTEMS=$(curl -s -u admin:password123 http://localhost:8181/redfish/v1/Systems | jq -r '.Members[].["@odata.id"]')
+SYSTEMS=$(curl -sk -u admin:password123 https://localhost:8181/redfish/v1/Systems | jq -r '.Members[]."@odata.id"')
 
 # Gracefully shutdown each system
 for system in $SYSTEMS; do
   echo "Shutting down: $system"
-  curl -X POST \
-
+  curl -sk -X POST \
     -u admin:password123 \
     -H "Content-Type: application/json" \
     -d '{"ResetType": "GracefulShutdown"}' \
-
-    "http://localhost:8181${system}/Actions/ComputerSystem.Reset"
+    "https://localhost:8181${system}/Actions/ComputerSystem.Reset"
   echo ""
 done
 
@@ -1376,8 +1398,7 @@ All errors follow the Redfish standard error format:
 ### Example: Invalid Reset Type
 
 ```bash
-curl -X POST \
-
+curl -sk -X POST \
   -u admin:password123 \
   -H "Content-Type: application/json" \
   -d '{"ResetType": "InvalidType"}' \
