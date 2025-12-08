@@ -375,7 +375,7 @@ override only the following information through the environement variables.
 
 | Parameter | Description | Default Value |
 |-----------|-------------|---------------|
-| `app.encryption_key` | Encryption key for sensitive data | `""` (empty) |
+| `app.encryption_key` | 32-char Encryption key for sensitive data | `""` (empty) |
 | `http.host` | HTTP server host | `localhost` |
 | `http.port` | HTTP/Redfish API server port | `"8181"` |
 | `logger.log_level` | Logging level (debug, info, warn, error) | `info` |
@@ -387,7 +387,7 @@ override only the following information through the environement variables.
 **Linux:**
 
 ```bash
-HTTP_PORT=8181 HTTP_HOST=localhost AUTH_ADMIN_USERNAME=<admin-user-name> AUTH_ADMIN_PASSWORD=<admin-password> APP_ENCRYPTION_KEY="my-encryption-key" ./console -config config/config.yml
+HTTP_PORT=8181 HTTP_HOST=localhost AUTH_ADMIN_USERNAME=<admin-user-name> AUTH_ADMIN_PASSWORD=<admin-password> APP_ENCRYPTION_KEY="aB3dE5gH7jK9mN1pQ2rS4tU6wX8zC0vB" ./console -config config/config.yml
 ```
 
 **Windows (Command Prompt):**
@@ -397,7 +397,7 @@ $env:HTTP_PORT=9090
 $env:HTTP_HOST=localhost
 $env:AUTH_ADMIN_USERNAME=<admin-user-name>
 $env:AUTH_ADMIN_PASSWORD=<admin-password>
-$env:APP_ENCRYPTION_KEY="my-encryption-key"
+$env:APP_ENCRYPTION_KEY="aB3dE5gH7jK9mN1pQ2rS4tU6wX8zC0vB"
 .\console.exe --config config\config.yml
 ```
 
@@ -686,53 +686,15 @@ This simpler workflow is ideal for getting started, testing, and smaller deploym
 - `userConsent`: "All" requires user consent for remote operations (enhances security)
 
 ```bash
-curl -sk -w "\nHTTP Response Code: %{http_code}\n" -X POST \
+curl -sk -w "\nHTTP Response Code: %{http_code}\n" -o >(jq) -X POST \
   "https://$HTTP_HOST:$HTTP_PORT/api/v1/admin/profiles" \
   -H "Authorization: Bearer $JWT_TOKEN" \
   -H "Content-Type: application/json" \
-  --data-raw '{"profileName":"'$PROFILE_NAME'",\
-"activation":"ccmactivate",\
-"generateRandomPassword":false,\
-"amtPassword":"'$AMT_PASSWORD'",\
-"generateRandomMEBxPassword":false,\
-"mebxPassword":null,\
-"dhcpEnabled":true,\
-"ipSyncEnabled":true,\
-"localWifiSyncEnabled":false,\
-"ciraConfigName":null,\
-"ieee8021xProfileName":null,\
-"wifiConfigs":[],\
-"tlsMode":null,\
-"tlsSigningAuthority":null,\
-"version":"",\
-"userConsent":"All",\
-"iderEnabled":true,\
-"kvmEnabled":true,\
-"solEnabled":true,\
-"uefiWifiSyncEnabled":false,\
-"tags":[]}'
+  --data-raw '{"profileName":"'$PROFILE_NAME'","activation":"ccmactivate","generateRandomPassword":false,"amtPassword":"'$AMT_PASSWORD'","generateRandomMEBxPassword":false,"mebxPassword":null,"dhcpEnabled":true,"ipSyncEnabled":true,"localWifiSyncEnabled":false,"ciraConfigName":null,"ieee8021xProfileName":null,"wifiConfigs":[],"tlsMode":null,"tlsSigningAuthority":null,"version":"","userConsent":"All","iderEnabled":true,"kvmEnabled":true,"solEnabled":true,"uefiWifiSyncEnabled":false,"tags":[]}'
 ```
 
 **Expected Response:**
 
-```json
-{
-  "profileName": "ccmProfile",
-  "activation": "ccmactivate",
-  "amtPassword": "P@ssw0rd",
-  "mebxPassword": null,
-  "generateRandomPassword": false,
-  "generateRandomMEBxPassword": false,
-  "dhcpEnabled": true,
-  "ipSyncEnabled": true,
-  "tlsMode": null,
-  "tlsSigningAuthority": null,
-  "userConsent": "All",
-  "iderEnabled": true,
-  "kvmEnabled": true,
-  "solEnabled": true,
-  "tenantId": "00000000-0000-0000-0000-000000000000"
-}
 HTTP Response Code: 201
 ```
 
@@ -779,16 +741,11 @@ This workflow provides enterprise-grade security with certificate-based authenti
 CERT=$(base64 -w 0 $PROVISIONING_CERT_PATH)
 
 # Create the domain profile
-curl -sk -w "\nHTTP Response Code: %{http_code}\n" -X POST \
+curl -sk -X POST \
   "https://$HTTP_HOST:$HTTP_PORT/api/v1/admin/domains" \
   -H "Authorization: Bearer $JWT_TOKEN" \
   -H "Content-Type: application/json" \
-  --data-raw '{"profileName":"'$DOMAIN_NAME'",\
-"domainSuffix":"'$DOMAIN_SUFFIX'",\
-"provisioningCert":"'$CERT'",\
-"provisioningCertPassword":"'$PROVISIONING_CERT_PASSWORD'",\
-"version":"",\
-"provisioningCertStorageFormat":"string"}'
+  --data-raw '{"profileName":"'$DOMAIN_NAME'","domainSuffix":"'$DOMAIN_SUFFIX'","provisioningCert":"'$CERT'","provisioningCertPassword":"'$PROVISIONING_CERT_PASSWORD'","version":"","provisioningCertStorageFormat":"string"}' | jq
 ```
 
 **Expected Response:**
@@ -850,27 +807,7 @@ curl -sk -w "\nHTTP Response Code: %{http_code}\n" -X POST \
   "https://$HTTP_HOST:$HTTP_PORT/api/v1/admin/profiles" \
   -H "Authorization: Bearer $JWT_TOKEN" \
   -H "Content-Type: application/json" \
-  --data-raw '{"profileName":"'$PROFILE_NAME'",\
-"activation":"acmactivate",\
-"generateRandomPassword":false,\
-"amtPassword":"'$AMT_PASSWORD'",\
-"generateRandomMEBxPassword":false,\
-"mebxPassword":"'$MEBX_PASSWORD'",\
-"dhcpEnabled":true,\
-"ipSyncEnabled":true,\
-"localWifiSyncEnabled":false,\
-"ciraConfigName":null,\
-"ieee8021xProfileName":null,\
-"wifiConfigs":[],\
-"tlsMode":2,\
-"tlsSigningAuthority":"SelfSigned",\
-"version":"",\
-"userConsent":"None",\
-"iderEnabled":true,\
-"kvmEnabled":true,\
-"solEnabled":true,\
-"uefiWifiSyncEnabled":false,\
-"tags":[]}'
+  --data-raw '{"profileName":"'$PROFILE_NAME'","activation":"acmactivate","generateRandomPassword":false,"amtPassword":"'$AMT_PASSWORD'","generateRandomMEBxPassword":false,"mebxPassword":"'$MEBX_PASSWORD'","dhcpEnabled":true,"ipSyncEnabled":true,"localWifiSyncEnabled":false,"ciraConfigName":null,"ieee8021xProfileName":null,"wifiConfigs":[],"tlsMode":2,"tlsSigningAuthority":"SelfSigned","version":"","userConsent":"None","iderEnabled":true,"kvmEnabled":true,"solEnabled":true,"uefiWifiSyncEnabled":false,"tags":[]}'
 ```
 
 **Expected Response:**
@@ -926,15 +863,16 @@ RESPONSE=$(curl -sk -w "\n%{http_code}" \
   "https://$HTTP_HOST:$HTTP_PORT/api/v1/admin/profiles/export/$PROFILE_NAME" \
   -H "Authorization: Bearer $JWT_TOKEN")
 
-# Extract HTTP response code
+# Extract HTTP response code and response body
 HTTP_CODE=$(echo "$RESPONSE" | tail -n1)
 RESPONSE_BODY=$(echo "$RESPONSE" | sed '$d')
 
 echo "HTTP Response Code: $HTTP_CODE"
 
-# Extract and save the content to the filename from the response
-echo "$RESPONSE_BODY" | jq -r '.content' > \
-  "$(echo "$RESPONSE_BODY" | jq -r '.filename')"
+# Extract filename and save the content
+FILENAME=$(echo "$RESPONSE_BODY" | jq -r '.filename')
+echo "$RESPONSE_BODY" | jq -r '.content' > "$FILENAME"
+echo "Profile saved to: $FILENAME"
 
 # Print the encryption key
 echo "Encryption Key: $(echo "$RESPONSE_BODY" | jq -r '.key')"
@@ -1047,14 +985,7 @@ curl -sk -w "\nHTTP Response Code: %{http_code}\n" -X POST \
   -H "Accept: application/json, text/plain, */*" \
   -H "Authorization: Bearer $JWT_TOKEN" \
   -H "Content-Type: application/json" \
-  --data-raw '{"hostname":"'$DEVICE_HOSTNAME'",\
-"friendlyName":"'$DEVICE_FRIENDLY_NAME'",\
-"username":"'$DEVICE_USERNAME'",\
-"password":"'$DEVICE_PASSWORD'",\
-"tenantId":"",\
-"useTLS":'$USE_TLS',\
-"allowSelfSigned":'$ALLOW_SELF_SIGNED',\
-"tags":[]}'
+  --data-raw '{"hostname":"'$DEVICE_HOSTNAME'","friendlyName":"'$DEVICE_FRIENDLY_NAME'","username":"'$DEVICE_USERNAME'","password":"'$DEVICE_PASSWORD'","tenantId":"","useTLS":'$USE_TLS',"allowSelfSigned":'$ALLOW_SELF_SIGNED',"tags":[]}'
 ```
 
 **Expected Response:**
