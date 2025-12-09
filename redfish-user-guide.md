@@ -243,9 +243,9 @@ source ~/.bashrc
 go version
 ```
 
-**Windows:**
+**Windows (PowerShell):**
 
-```bash
+```powershell
 # Download Go installer from https://go.dev/dl/
 # Download: go1.24.0.windows-amd64.msi
 
@@ -269,19 +269,14 @@ sudo apt install curl=7.81.1-1ubuntu1 -y
 curl --version
 ```
 
-**Windows:**
+**Windows (PowerShell):**
 
-```bash
+```powershell
 # curl is pre-installed on Windows 10 (1803+) and Windows 11
 # Verify installation
 curl --version
-
-# If not available, download from: https://curl.se/windows/
-# Or install via Chocolatey:
+# install via Chocolatey:
 choco install curl
-
-# Or install via winget:
-winget install curl.curl
 ```
 
 ### Installing jq
@@ -295,21 +290,11 @@ sudo apt install jq -y
 jq --version
 ```
 
-**Windows:**
+**Windows (PowerShell):**
 
-```bash
-# Download jq from: https://stedolan.github.io/jq/download/
-# Download: jq-win64.exe
-
-# Rename and move to a directory in PATH
-Rename-Item jq-win64.exe jq.exe
-Move-Item jq.exe C:\Windows\System32\
-
-# Or install via Chocolatey:
+```powershell
+# install via Chocolatey:
 choco install jq
-
-# Or install via winget:
-winget install jqlang.jq
 
 # Verify installation
 jq --version
@@ -329,17 +314,31 @@ pip install redfishtool==1.1.8
 redfishtool -V
 ```
 
-**Windows (Command Prompt):**
+**Windows (PowerShell):**
 
-```bash
-# Install specific version via pip
-pip install redfishtool==1.1.8
+```powershell
+# Install redfishtool via pip by providing the proxy if needed
+python -m pip install redfishtool --user --proxy=<http proxy url>
 
-# Verify installation
-redfishtool -V
+# Post installation create this alias for redfishtool command
+# Find the path where python is installed
+Get-Command python
+# Find the location where redfishtool is installed
+# use pip to show where redfishtool is installed
+pip show redfishtool
+# Look for:
+Location: C:\Users\<user>\AppData\Roaming\Python\Python314\site-packages
+# Then redfishtool.py will be inside the Scripts folder next to that:
+C:\Users\<user>\AppData\Roaming\Python\Python314\Scripts\redfishtool.py
+# Update the below paths accordingly, here's an example
+Remove-Item Alias:redfishtool -ErrorAction SilentlyContinue
+Remove-Item Function:redfishtool -ErrorAction SilentlyContinue
+function redfishtool {
+    & "C:\Program Files\Python314\python.exe" "C:\Users\<user-name>\AppData\Roaming\Python\Python314\Scripts\redfishtool.py" @args
+}
+# Verify usage
+redfishtool --help
 ```
-
-**Note:** Python 3.6 or later and pip are required. If you don't have Python installed, download it from <https://www.python.org/downloads/>
 
 ---
 
@@ -359,9 +358,9 @@ ls -la
 # You should see directories like: cmd/, pkg/, internal/, config/, etc.
 ```
 
-**Windows (Command Prompt):**
+**Windows (PowerShell):**
 
-```bash
+```powershell
 # Clone the DMT Console repository
 git clone https://github.com/nmgaston/console.git
 cd console
@@ -383,9 +382,9 @@ cd /path/to/console
 go build -o console ./cmd/app
 ```
 
-**Windows (Command Prompt):**
+**Windows (PowerShell):**
 
-```bash
+```powershell
 # Navigate to the project root
 cd C:\path\to\console
 
@@ -402,9 +401,9 @@ go build -o console.exe .\cmd\app
 ls -lh ./console
 ```
 
-**Windows (Command Prompt):**
+**Windows (PowerShell):**
 
-```bash
+```powershell
 # Check the binary exists
 dir console.exe
 ```
@@ -435,13 +434,13 @@ override only the following information through the environement variables.
 HTTP_PORT=8181 HTTP_HOST=localhost AUTH_ADMIN_USERNAME=<admin-user-name> AUTH_ADMIN_PASSWORD=<admin-password> APP_ENCRYPTION_KEY="aB3dE5gH7jK9mN1pQ2rS4tU6wX8zC0vB" ./console -config config/config.yml
 ```
 
-**Windows (Command Prompt):**
+**Windows (PowerShell):**
 
-```bash
-$env:HTTP_PORT=9090
-$env:HTTP_HOST=localhost
-$env:AUTH_ADMIN_USERNAME=<admin-user-name>
-$env:AUTH_ADMIN_PASSWORD=<admin-password>
+```powershell
+$env:HTTP_PORT="8181"
+$env:HTTP_HOST="localhost"
+$env:AUTH_ADMIN_USERNAME="<admin-user-name>"
+$env:AUTH_ADMIN_PASSWORD="<admin-password>"
 $env:APP_ENCRYPTION_KEY="aB3dE5gH7jK9mN1pQ2rS4tU6wX8zC0vB"
 .\console.exe --config config\config.yml
 ```
@@ -597,6 +596,8 @@ $env:AMT_PASSWORD="Password@123"
 
 **Important:** The JWT token expires after approximately 1 hour. If you encounter authentication errors during the workflow, re-run this login command to obtain a fresh token.
 
+**Linux**
+
 ```bash
 # Log in to the console application and retrieve the JWT for authentication
 RESPONSE=$(curl -sk -w "\nHTTP Response Code: %{http_code}\n" \
@@ -606,6 +607,22 @@ RESPONSE=$(curl -sk -w "\nHTTP Response Code: %{http_code}\n" \
 JWT_TOKEN=$(echo "$RESPONSE" | grep -v "HTTP Response Code" | jq -r '.token')
 echo "$RESPONSE"
 echo "Token received is : $JWT_TOKEN"
+```
+
+**Windows (PowerShell)**
+
+```powershell
+# Make the API request with response code
+$RESPONSE = curl.exe -s -k -w "`n%{http_code}" `
+  "https://$($env:HTTP_HOST):$($env:HTTP_PORT)/api/v1/authorize" `
+  --header "Content-Type: application/json" `
+  --data "{`"username`":`"$($env:ADMIN_USERNAME)`",`"password`":`"$($env:ADMIN_PASSWORD)`"}"
+
+# Extract token from first line of response
+$JWT_TOKEN = ($RESPONSE -split "`n")[0] | jq -r '.token'
+
+echo $RESPONSE
+echo "Token received is: $JWT_TOKEN"
 ```
 
 **Expected Response:**
@@ -630,22 +647,32 @@ HTTP Response Code: 200
 
 **What this does:** Makes an authenticated API call to retrieve device statistics. This simple GET request verifies that your JWT token is working correctly before proceeding with profile creation.
 
+**Linux**
+
 ```bash
 curl -sk -w "\nHTTP Response Code: %{http_code}\n" -o >(jq) \
   https://$HTTP_HOST:$HTTP_PORT/api/v1/devices/stats \
   -H "Authorization: Bearer $JWT_TOKEN"
 ```
 
+**Windows (PowerShell)**
+
+```powershell
+curl.exe -s -k -w "`nHTTP Response Code: %{http_code}`n" `
+  "https://$($env:HTTP_HOST):$($env:HTTP_PORT)/api/v1/devices/stats" `
+  --header "Authorization: Bearer $JWT_TOKEN" |
+  ForEach-Object { if ($_ -notmatch '^HTTP Response Code:') { $_ | jq } else { echo $_ } }
+```
+
 **Expected Response:**
 
 ```json
-HTTP Response Code: 200
 {
   "totalCount": 0,
   "connectedCount": 0,
   "disconnectedCount": 0
 }
-
+HTTP Response Code: 200
 ```
 
 **Verify Success:**
@@ -683,6 +710,8 @@ HTTP Response Code: 200
 - `kvmEnabled`, `solEnabled`, `iderEnabled`: Enable remote management features
 - `userConsent`: "All" requires user consent for remote operations (enhances security)
 
+**Linux**
+
 ```bash
 curl -sk -w "\nHTTP Response Code: %{http_code}\n" -o >(jq) -X POST \
   "https://$HTTP_HOST:$HTTP_PORT/api/v1/admin/profiles" \
@@ -691,9 +720,19 @@ curl -sk -w "\nHTTP Response Code: %{http_code}\n" -o >(jq) -X POST \
   --data-raw '{"profileName":"'$PROFILE_NAME'","activation":"ccmactivate","generateRandomPassword":false,"amtPassword":"'$AMT_PASSWORD'","generateRandomMEBxPassword":false,"mebxPassword":null,"dhcpEnabled":true,"ipSyncEnabled":true,"localWifiSyncEnabled":false,"ciraConfigName":null,"ieee8021xProfileName":null,"wifiConfigs":[],"tlsMode":null,"tlsSigningAuthority":null,"version":"","userConsent":"All","iderEnabled":true,"kvmEnabled":true,"solEnabled":true,"uefiWifiSyncEnabled":false,"tags":[]}'
 ```
 
+**Windows (PowerShell)**
+
+```powershell
+curl.exe -s -k -w "`nHTTP Response Code: %{http_code}`n" -X POST `
+  "https://$($env:HTTP_HOST):$($env:HTTP_PORT)/api/v1/admin/profiles" `
+  --header "Authorization: Bearer $JWT_TOKEN" `
+  --header "Content-Type: application/json" `
+  --data "{`"profileName`":`"$($env:PROFILE_NAME)`",`"activation`":`"ccmactivate`",`"generateRandomPassword`":false,`"amtPassword`":`"$($env:AMT_PASSWORD)`",`"generateRandomMEBxPassword`":false,`"mebxPassword`":null,`"dhcpEnabled`":true,`"ipSyncEnabled`":true,`"localWifiSyncEnabled`":false,`"ciraConfigName`":null,`"ieee8021xProfileName`":null,`"wifiConfigs`":[],`"tlsMode`":null,`"tlsSigningAuthority`":null,`"version`":`"`",`"userConsent`":`"All`",`"iderEnabled`":true,`"kvmEnabled`":true,`"solEnabled`":true,`"uefiWifiSyncEnabled`":false,`"tags`":[]}" |
+  ForEach-Object { if ($_ -notmatch '^HTTP Response Code:') { $_ | jq } else { echo $_ } }
+```
+
 **Expected Response:**
 
-HTTP Response Code: 201
 ```json
 {
   "profileName": "ccmProfile",
@@ -716,6 +755,7 @@ HTTP Response Code: 201
   "uefiWifiSyncEnabled": false,
   "tags": []
 }
+HTTP Response Code: 201
 ```
 **Verify Success:**
 
@@ -737,7 +777,7 @@ HTTP Response Code: 201
 
 **Important:** Store the encryption key securely - you'll need it to activate devices using this profile.
 
-**Command:**
+**Linux**
 
 ```bash
 RESPONSE=$(curl -sk -w "\n%{http_code}" \
@@ -757,6 +797,29 @@ echo "Profile saved to: $FILENAME"
 
 # Print the encryption key
 echo "Encryption Key: $(echo "$RESPONSE_BODY" | jq -r '.key')"
+```
+
+**Windows (PowerShell)**
+
+```powershell
+$RESPONSE = curl.exe -s -k -w "`n%{http_code}" `
+  "https://$($env:HTTP_HOST):$($env:HTTP_PORT)/api/v1/admin/profiles/export/$($env:PROFILE_NAME)" `
+  --header "Authorization: Bearer $JWT_TOKEN"
+
+# Extract HTTP response code and response body
+$RESPONSE_LINES = $RESPONSE -split "`n"
+$HTTP_CODE = $RESPONSE_LINES[-1]
+$RESPONSE_BODY = $RESPONSE_LINES[0..($RESPONSE_LINES.Length - 2)] -join "`n"
+
+echo "HTTP Response Code: $HTTP_CODE"
+
+# Extract filename and save the content
+$FILENAME = ($RESPONSE_BODY | jq -r '.filename')
+$RESPONSE_BODY | jq -r '.content' | Out-File -FilePath $FILENAME -Encoding UTF8
+echo "Profile saved to: $FILENAME"
+
+# Print the encryption key
+echo "Encryption Key: $($RESPONSE_BODY | jq -r '.key')"
 ```
 
 **Expected Response:**
@@ -822,6 +885,8 @@ After successfully creating your CCM activation profile, you can:
 
 **Configure Device Variables:**
 
+**Linux**
+
 ```bash
 export DEVICE_HOSTNAME=<device-hostname-or-ip>    # Device hostname or IP address
 export DEVICE_FRIENDLY_NAME=<friendly-name>       # Descriptive name for the device
@@ -838,7 +903,27 @@ export DEVICE_USERNAME=admin
 export DEVICE_PASSWORD=Password@123
 ```
 
+**Windows (PowerShell)**
+
+```powershell
+$env:DEVICE_HOSTNAME="<device-hostname-or-ip>"    # Device hostname or IP address
+$env:DEVICE_FRIENDLY_NAME="<friendly-name>"       # Descriptive name for the device
+$env:DEVICE_USERNAME="admin"                      # AMT username (typically 'admin')
+$env:DEVICE_PASSWORD="<amt-password>"             # AMT password (same as profile AMT password)
+```
+
+**Example Configuration:**
+
+```powershell
+$env:DEVICE_HOSTNAME="1.2.3.4"
+$env:DEVICE_FRIENDLY_NAME="Conference Room Device"
+$env:DEVICE_USERNAME="admin"
+$env:DEVICE_PASSWORD="Password@123"
+```
+
 #### Add a Device
+
+**Linux**
 
 ```bash
 curl -sk -w "\nHTTP Response Code: %{http_code}\n" -o >(jq) -X POST \
@@ -847,6 +932,18 @@ curl -sk -w "\nHTTP Response Code: %{http_code}\n" -o >(jq) -X POST \
   -H "Authorization: Bearer $JWT_TOKEN" \
   -H "Content-Type: application/json" \
   --data-raw "{\"hostname\":\"$DEVICE_HOSTNAME\",\"friendlyName\":\"$DEVICE_FRIENDLY_NAME\",\"username\":\"$DEVICE_USERNAME\",\"password\":\"$DEVICE_PASSWORD\",\"tenantId\":\"\",\"useTLS\":true,\"allowSelfSigned\":true,\"tags\":[]}"
+```
+
+**Windows (PowerShell)**
+
+```powershell
+curl.exe -s -k -w "`nHTTP Response Code: %{http_code}`n" -X POST `
+  "https://$($env:HTTP_HOST):$($env:HTTP_PORT)/api/v1/devices" `
+  --header "Accept: application/json, text/plain, */*" `
+  --header "Authorization: Bearer $JWT_TOKEN" `
+  --header "Content-Type: application/json" `
+  --data "{`"hostname`":`"$($env:DEVICE_HOSTNAME)`",`"friendlyName`":`"$($env:DEVICE_FRIENDLY_NAME)`",`"username`":`"$($env:DEVICE_USERNAME)`",`"password`":`"$($env:DEVICE_PASSWORD)`",`"tenantId`":`"`",`"useTLS`":true,`"allowSelfSigned`":true,`"tags`":[]}" |
+  ForEach-Object { if ($_ -notmatch '^HTTP Response Code:') { $_ | jq } else { echo $_ } }
 ```
 
 **Expected Response:**
@@ -889,10 +986,21 @@ HTTP Response Code: 200
 
 **Purpose:** Retrieve a list of all devices registered in the console.
 
+**Linux**
+
 ```bash
 curl -sk -w "\nHTTP Response Code: %{http_code}\n" -o >(jq) \
   "https://$HTTP_HOST:$HTTP_PORT/api/v1/devices" \
   -H "Authorization: Bearer $JWT_TOKEN"
+```
+
+**Windows (PowerShell)**
+
+```powershell
+curl.exe -s -k -w "`nHTTP Response Code: %{http_code}`n" `
+  "https://$($env:HTTP_HOST):$($env:HTTP_PORT)/api/v1/devices" `
+  --header "Authorization: Bearer $JWT_TOKEN" |
+  ForEach-Object { if ($_ -notmatch '^HTTP Response Code:') { $_ | jq } else { echo $_ } }
 ```
 
 **Expected Response:**
@@ -925,16 +1033,35 @@ HTTP Response Code: 200
 
 **Configure Device GUID:**
 
+**Linux**
+
 ```bash
 export DEVICE_GUID=<device-guid>  # GUID from device list or add response
 ```
 
+**Windows (PowerShell)**
+
+```powershell
+$env:DEVICE_GUID="<device-guid>"  # GUID from device list or add response
+```
+
 **Get Device:**
+
+**Linux**
 
 ```bash
 curl -sk -w "\nHTTP Response Code: %{http_code}\n" -o >(jq) \
   "https://$HTTP_HOST:$HTTP_PORT/api/v1/devices/$DEVICE_GUID" \
   -H "Authorization: Bearer $JWT_TOKEN"
+```
+
+**Windows (PowerShell)**
+
+```powershell
+curl.exe -s -k -w "`nHTTP Response Code: %{http_code}`n" `
+  "https://$($env:HTTP_HOST):$($env:HTTP_PORT)/api/v1/devices/$($env:DEVICE_GUID)" `
+  --header "Authorization: Bearer $JWT_TOKEN" |
+  ForEach-Object { if ($_ -notmatch '^HTTP Response Code:') { $_ | jq } else { echo $_ } }
 ```
 
 **Expected Response:**
@@ -980,6 +1107,8 @@ The DMTF Redfish Tool is the official reference implementation tool from the Dis
 
 **Note:** If you haven't already installed the Redfish tool, please refer to the [Installing Redfish Tool](#installing-redfish-tool) section in the Prerequisites.
 
+> **Windows PowerShell Users:** Remember to set up the `redfishtool` function alias in every new PowerShell session. Refer to the [Installing Redfish Tool](#installing-redfish-tool) section for the function definition, or add it to your PowerShell profile (`$PROFILE`) to make it permanent across all sessions.
+
 ### Basic Usage
 
 The general syntax for the Redfish tool is:
@@ -987,6 +1116,7 @@ The general syntax for the Redfish tool is:
 ```bash
 redfishtool [options] <command> [command-options]
 ```
+
 
 **Common options:**
 
