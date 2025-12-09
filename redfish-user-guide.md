@@ -6,6 +6,7 @@
 1. [Introduction](#introduction)
 
    - [Purpose](#purpose)
+   - [Supported Redfish Features](#supported-redfish-features)
    - [Document Structure](#document-structure)
    - [Setup Overview](#setup-overview)
 
@@ -109,6 +110,39 @@ This document will help you:
 - Add and manage devices through the API
 - Test Redfish endpoints using curl commands or using DMTF Redfish tool.
 - Troubleshoot common issues
+
+### Supported Redfish Features
+
+The DMT Console implements the following Redfish API v1.19.0 features which enable enterprise device management scenarios including remote power management (lights-out operations, scheduled maintenance, disaster recovery) and fleet management (inventory discovery, health monitoring).
+
+**Service Discovery:**
+- Service Root (`/redfish/v1/`) - Entry point for the Redfish service
+- OData Service Document (`/redfish/v1/odata`) - List of available entity sets
+- Metadata Document (`/redfish/v1/$metadata`) - OData CSDL schema definition
+
+**Computer System Management:**
+- **Systems Collection** (`/redfish/v1/Systems`) - List all managed Intel AMT devices
+- **System Information** (`/redfish/v1/Systems/{id}`) - Retrieve detailed system properties:
+  - BIOS Version
+  - Host Name
+  - Manufacturer and Model
+  - Serial Number
+  - System Type (Physical/Virtual)
+  - Power State (On/Off)
+  - Health Status
+- **Power Control Actions** (`/redfish/v1/Systems/{id}/Actions/ComputerSystem.Reset`) - Remote power management via `ComputerSystem.Reset`:
+  - `On` - Power on the system
+  - `ForceOff` - Immediate power off (non-graceful)
+  - `ForceRestart` - Immediate restart (non-graceful)
+  - `GracefulShutdown` - Graceful shutdown
+  - `GracefulRestart` - Graceful restart
+  - `PowerCycle` - Power cycle (off then on)
+  - `FullPowerCycle` - Complete power cycle including hardware reset
+
+**Standards Compliance:**
+- Redfish API v1.19.0
+- OData Version 4.0
+- DMTF ComputerSystem v1.26.0 schema
 
 ### Document Structure
 
