@@ -424,8 +424,14 @@ cd C:\path\to\console
 # Build the application
 go build -o console.exe .\cmd\app
 ```
-
 </details>
+
+> Note: If you have issues in downloading the go package due to connection failures or timeout, set proxy for the Windows PowerShell as follows
+
+```powershell
+setx HTTP_PROXY  "<http proxy>"; setx HTTPS_PROXY "<https proxy>"; setx GOPROXY direct
+# close and open a new powershell window for the changes to take effect
+```
 
 <details>
 <summary><b>Linux BashShell Commands</b></summary>
@@ -553,6 +559,15 @@ curl -sk https://<http_host>:<http_port>/redfish/v1/ | jq
 
 # Reference log on the Console
 {"level":"info","time":"2025-12-06T15:22:40+05:30","caller":"/home/ledgepark/dmt/console-redfish-nm/pkg/logger/adapters.go:29","message":"[GIN] 2025/12/06 - 15:22:40 | 200 |     795.431µs |   10.190.213.16 | GET      \"/redfish/v1/\""}
+```
+
+> Note: If you receive connection errors or no response check for any proxy settings on your machine that may be interfering with local connections. If you are not using a proxy, ensure that no proxy environment variables are set (e.g., `HTTP_PROXY`, `HTTPS_PROXY`, `NO_PROXY`).
+
+**Windows PowerShell:**
+Example for adding localhost to NO_PROXY
+
+```powershell
+setx NO_PROXY "localhost,127.0.0.1,::1"
 ```
 
 ---
