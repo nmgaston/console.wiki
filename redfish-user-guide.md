@@ -947,7 +947,7 @@ echo "Profile saved to: $FILENAME"
 # Print the encryption key
 echo "Encryption Key: $(echo "$RESPONSE_BODY" | jq -r '.key')"
 ```
-
+</details>
 ---
 
 **Expected Response:**
