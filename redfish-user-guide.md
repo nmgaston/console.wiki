@@ -1569,21 +1569,25 @@ For comprehensive documentation and all available commands, refer to the DMTF Re
 
 Most Redfish endpoints require Basic Authentication. Use the credentials as provided during the console execution:
 
-**Linux/macOS:**
+<details open>
+<summary><b>Windows Commands</b></summary>
+
+```bash
+# Using curl with Basic Auth
+curl.exe -sk -u <admin-user-name>:<admin-password> https://<http_host>:<http_port>/redfish/v1/Systems
+```
+
+</details>
+
+<details>
+<summary><b>Linux Commands</b></summary>
 
 ```bash
 # Using curl with Basic Auth
 curl -sk -u <admin-user-name>:<admin-password> https://<http_host>:<http_port>/redfish/v1/Systems
 ```
 
-**Windows (Command Prompt):**
-
-```bash
-# Using curl with Basic Auth
-curl.exe -sk -u <admin-user-name>:<admin-password> https://<http_host>:<http_port>/redfish/v1/Systems
-
-# Note: Use 'curl.exe' to ensure Windows native curl is used instead of PowerShell alias
-```
+</details>
 
 **Public endpoints (no authentication required):**
 
@@ -1617,6 +1621,26 @@ The following table provides curl commands for common Redfish API operations. Fo
 
 ### Use Case 1: Check Power State of All Systems
 
+<details open>
+<summary><b>Windows PowerShell</b></summary>
+
+```powershell
+# Get all systems
+$SYSTEMS = curl.exe -s -k -u admin:password123 https://localhost:8181/redfish/v1/Systems | jq -r '.Members[]."@odata.id"'
+
+# Loop through each system
+foreach ($system in $SYSTEMS) {
+  Write-Host "System: $system"
+  curl.exe -s -k -u admin:password123 "https://localhost:8181$system" | jq '.PowerState'
+  Write-Host "---"
+}
+```
+
+</details>
+
+<details>
+<summary><b>Linux/macOS Bash</b></summary>
+
 ```bash
 # Get all systems
 SYSTEMS=$(curl -sk -u admin:password123 https://localhost:8181/redfish/v1/Systems | jq -r '.Members[]."@odata.id"')
@@ -1627,10 +1651,35 @@ for system in $SYSTEMS; do
   curl -sk -u admin:password123 "https://localhost:8181$system" | jq '.PowerState'
   echo "---"
 done
-
 ```
 
+</details>
+
 ### Use Case 2: Power On All Systems
+
+<details open>
+<summary><b>Windows PowerShell</b></summary>
+
+```powershell
+# Get all systems
+$SYSTEMS = curl.exe -s -k -u admin:password123 https://localhost:8181/redfish/v1/Systems | jq -r '.Members[]."@odata.id"'
+
+# Power on each system
+foreach ($system in $SYSTEMS) {
+  Write-Host "Powering on: $system"
+  curl.exe -s -k -X POST `
+    -u admin:password123 `
+    -H "Content-Type: application/json" `
+    -d '{"ResetType": "On"}' `
+    "https://localhost:8181${system}/Actions/ComputerSystem.Reset"
+  Write-Host ""
+}
+```
+
+</details>
+
+<details>
+<summary><b>Linux/macOS Bash</b></summary>
 
 ```bash
 # Get all systems
@@ -1646,10 +1695,27 @@ for system in $SYSTEMS; do
     "https://localhost:8181${system}/Actions/ComputerSystem.Reset"
   echo ""
 done
-
 ```
 
+</details>
+
 ### Use Case 3: Get System Inventory
+
+<details open>
+<summary><b>Windows PowerShell</b></summary>
+
+```powershell
+# Get detailed system information
+$SYSTEM_ID = "device-guid-12345"
+
+curl.exe -s -k -u admin:password123 `
+  "https://localhost:8181/redfish/v1/Systems/$SYSTEM_ID" | jq
+```
+
+</details>
+
+<details>
+<summary><b>Linux/macOS Bash</b></summary>
 
 ```bash
 # Get detailed system information
@@ -1659,7 +1725,33 @@ curl -sk -u admin:password123 \
   https://localhost:8181/redfish/v1/Systems/$SYSTEM_ID | jq
 ```
 
+</details>
+
 ### Use Case 4: Graceful Shutdown All Systems
+
+<details open>
+<summary><b>Windows PowerShell</b></summary>
+
+```powershell
+# Get all systems
+$SYSTEMS = curl.exe -s -k -u admin:password123 https://localhost:8181/redfish/v1/Systems | jq -r '.Members[]."@odata.id"'
+
+# Gracefully shutdown each system
+foreach ($system in $SYSTEMS) {
+  Write-Host "Shutting down: $system"
+  curl.exe -s -k -X POST `
+    -u admin:password123 `
+    -H "Content-Type: application/json" `
+    -d '{"ResetType": "GracefulShutdown"}' `
+    "https://localhost:8181${system}/Actions/ComputerSystem.Reset"
+  Write-Host ""
+}
+```
+
+</details>
+
+<details>
+<summary><b>Linux/macOS Bash</b></summary>
 
 ```bash
 # Get all systems
@@ -1675,8 +1767,9 @@ for system in $SYSTEMS; do
     "https://localhost:8181${system}/Actions/ComputerSystem.Reset"
   echo ""
 done
-
 ```
+
+</details>
 
 ---
 
