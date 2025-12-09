@@ -236,7 +236,7 @@ The following tools are required to build and test the DMT Console Redfish imple
 ### Installing Go
 
 <details open>
-<summary><b>Windows Installation</b></summary>
+<summary><b>Windows PowerShell Installation</b></summary>
 
 ```powershell
 # Download Go installer from https://go.dev/dl/
@@ -255,7 +255,7 @@ go version
 </details>
 
 <details>
-<summary><b>Linux Installation</b></summary>
+<summary><b>Linux BashShell Installation</b></summary>
 
 ```bash
 # Download Go (adjust version as needed)
@@ -278,7 +278,7 @@ go version
 ### Installing curl
 
 <details open>
-<summary><b>Windows Installation</b></summary>
+<summary><b>Windows PowerShell Installation</b></summary>
 
 ```powershell
 # curl is pre-installed on Windows 11
@@ -291,7 +291,7 @@ choco install curl
 </details>
 
 <details>
-<summary><b>Linux Installation</b></summary>
+<summary><b>Linux BashShell Installation</b></summary>
 
 ```bash
 sudo apt update
@@ -304,7 +304,7 @@ curl --version
 ### Installing jq
 
 <details open>
-<summary><b>Windows Installation</b></summary>
+<summary><b>Windows PowerShell Installation</b></summary>
 
 ```powershell
 # install via Chocolatey:
@@ -317,7 +317,7 @@ jq --version
 </details>
 
 <details>
-<summary><b>Linux Installation</b></summary>
+<summary><b>Linux BashShell Installation</b></summary>
 
 ```bash
 sudo apt update
@@ -333,7 +333,7 @@ jq --version
 The DMTF Redfish Tool is a Python-based command-line utility for interacting with Redfish services. It provides a more user-friendly interface compared to raw curl commands.
 
 <details open>
-<summary><b>Windows Installation</b></summary>
+<summary><b>Windows PowerShell Installation</b></summary>
 
 > **Windows Setup Required:** After installation, you must create a PowerShell function to use `redfishtool` command. Add this function to your PowerShell profile (`$PROFILE`) to make it permanent across sessions.
 
@@ -364,7 +364,7 @@ redfishtool --help
 </details>
 
 <details>
-<summary><b>Linux/macOS Installation</b></summary>
+<summary><b>Linux BashShell Installation</b></summary>
 
 ```bash
 # Install specific version via pip
@@ -383,7 +383,7 @@ redfishtool -V
 ### Clone the Repository
 
 <details open>
-<summary><b>Windows Commands</b></summary>
+<summary><b>Windows PowerShell Commands</b></summary>
 
 ```powershell
 # Clone the DMT Console repository
@@ -398,7 +398,7 @@ dir
 </details>
 
 <details>
-<summary><b>Linux Commands</b></summary>
+<summary><b>Linux BashShell Commands</b></summary>
 
 ```bash
 # Clone the DMT Console repository
@@ -415,7 +415,7 @@ ls -la
 ### Build the Application
 
 <details open>
-<summary><b>Windows Commands</b></summary>
+<summary><b>Windows PowerShell Commands</b></summary>
 
 ```powershell
 # Navigate to the project root
@@ -428,7 +428,7 @@ go build -o console.exe .\cmd\app
 </details>
 
 <details>
-<summary><b>Linux Commands</b></summary>
+<summary><b>Linux BashShell Commands</b></summary>
 
 ```bash
 # Navigate to the project root
@@ -443,7 +443,7 @@ go build -o console ./cmd/app
 ### Verify the Build
 
 <details open>
-<summary><b>Windows Commands</b></summary>
+<summary><b>Windows PowerShell Commands</b></summary>
 
 ```powershell
 # Check the binary exists
@@ -453,7 +453,7 @@ dir console.exe
 </details>
 
 <details>
-<summary><b>Linux Commands</b></summary>
+<summary><b>Linux BashShell Commands</b></summary>
 
 ```bash
 # Check the binary exists
@@ -483,7 +483,7 @@ override only the following information through the environement variables.
 ### Starting the Console Application
 
 <details open>
-<summary><b>Windows Commands</b></summary>
+<summary><b>Windows PowerShell Commands</b></summary>
 
 ```powershell
 $env:HTTP_PORT="8181"
@@ -497,7 +497,7 @@ $env:APP_ENCRYPTION_KEY="aB3dE5gH7jK9mN1pQ2rS4tU6wX8zC0vB"
 </details>
 
 <details>
-<summary><b>Linux Commands</b></summary>
+<summary><b>Linux BashShell Commands</b></summary>
 
 ```bash
 HTTP_PORT=8181 HTTP_HOST=localhost AUTH_ADMIN_USERNAME=<admin-user-name> AUTH_ADMIN_PASSWORD=<admin-password> APP_ENCRYPTION_KEY="aB3dE5gH7jK9mN1pQ2rS4tU6wX8zC0vB" ./console -config config/config.yml
@@ -606,7 +606,7 @@ This section describes the complete workflow for creating CCM activation profile
 Set up the required environment variables for the profile creation workflow. Replace the placeholder values with your actual configuration.
 
 <details open>
-<summary><b>Windows Commands</b></summary>
+<summary><b>Windows PowerShell Commands</b></summary>
 
 **Console Connection Settings:**
 
@@ -643,7 +643,7 @@ $env:AMT_PASSWORD="Password@123"
 </details>
 
 <details>
-<summary><b>Linux Commands</b></summary>
+<summary><b>Linux BashShell Commands</b></summary>
 
 **Console Connection Settings:**
 
@@ -694,7 +694,7 @@ export AMT_PASSWORD=Password@123
 ---
 
 <details open>
-<summary><b>Windows Commands</b></summary>
+<summary><b>Windows PowerShell Commands</b></summary>
 
 ```powershell
 # Make the API request with response code
@@ -713,7 +713,7 @@ echo "Token received is: $JWT_TOKEN"
 </details>
 
 <details>
-<summary><b>Linux Commands</b></summary>
+<summary><b>Linux BashShell Commands</b></summary>
 
 ```bash
 # Log in to the console application and retrieve the JWT for authentication
@@ -753,7 +753,7 @@ HTTP Response Code: 200
 **What this does:** Makes an authenticated API call to retrieve device statistics. This simple GET request verifies that your JWT token is working correctly before proceeding with profile creation.
 
 <details open>
-<summary><b>Windows Commands</b></summary>
+<summary><b>Windows PowerShell Commands</b></summary>
 
 ```powershell
 curl.exe -s -k -w "`nHTTP Response Code: %{http_code}`n" `
@@ -765,7 +765,7 @@ curl.exe -s -k -w "`nHTTP Response Code: %{http_code}`n" `
 </details>
 
 <details>
-<summary><b>Linux Commands</b></summary>
+<summary><b>Linux BashShell Commands</b></summary>
 
 ```bash
 curl -sk -w "\nHTTP Response Code: %{http_code}\n" -o >(jq) \
@@ -824,7 +824,7 @@ HTTP Response Code: 200
 ---
 
 <details open>
-<summary><b>Windows Commands</b></summary>
+<summary><b>Windows PowerShell Commands</b></summary>
 
 ```powershell
 curl.exe -s -k -w "`nHTTP Response Code: %{http_code}`n" -X POST `
@@ -838,7 +838,7 @@ curl.exe -s -k -w "`nHTTP Response Code: %{http_code}`n" -X POST `
 </details>
 
 <details>
-<summary><b>Linux Commands</b></summary>
+<summary><b>Linux BashShell Commands</b></summary>
 
 ```bash
 curl -sk -w "\nHTTP Response Code: %{http_code}\n" -o >(jq) -X POST \
@@ -900,7 +900,7 @@ HTTP Response Code: 201
 ---
 
 <details open>
-<summary><b>Windows Commands</b></summary>
+<summary><b>Windows PowerShell Commands</b></summary>
 
 ```powershell
 $RESPONSE = curl.exe -s -k -w "`n%{http_code}" `
@@ -926,7 +926,7 @@ echo "Encryption Key: $($RESPONSE_BODY | jq -r '.key')"
 </details>
 
 <details>
-<summary><b>Linux Commands</b></summary>
+<summary><b>Linux BashShell Commands</b></summary>
 
 ```bash
 RESPONSE=$(curl -sk -w "\n%{http_code}" \
@@ -1014,7 +1014,7 @@ After successfully creating your CCM activation profile, you can:
 **Configure Device Variables:**
 
 <details open>
-<summary><b>Windows Commands</b></summary>
+<summary><b>Windows PowerShell Commands</b></summary>
 
 ```powershell
 $env:DEVICE_HOSTNAME="<device-hostname-or-ip>"    # Device hostname or IP address
@@ -1035,7 +1035,7 @@ $env:DEVICE_PASSWORD="Password@123"
 </details>
 
 <details>
-<summary><b>Linux Commands</b></summary>
+<summary><b>Linux BashShell Commands</b></summary>
 
 ```bash
 export DEVICE_HOSTNAME=<device-hostname-or-ip>    # Device hostname or IP address
@@ -1058,7 +1058,7 @@ export DEVICE_PASSWORD=Password@123
 #### Add a Device
 
 <details open>
-<summary><b>Windows Commands</b></summary>
+<summary><b>Windows PowerShell Commands</b></summary>
 
 ```powershell
 curl.exe -s -k -w "`nHTTP Response Code: %{http_code}`n" -X POST `
@@ -1073,7 +1073,7 @@ curl.exe -s -k -w "`nHTTP Response Code: %{http_code}`n" -X POST `
 </details>
 
 <details>
-<summary><b>Linux Commands</b></summary>
+<summary><b>Linux BashShell Commands</b></summary>
 
 ```bash
 curl -sk -w "\nHTTP Response Code: %{http_code}\n" -o >(jq) -X POST \
@@ -1127,7 +1127,7 @@ HTTP Response Code: 200
 **Purpose:** Retrieve a list of all devices registered in the console.
 
 <details open>
-<summary><b>Windows Commands</b></summary>
+<summary><b>Windows PowerShell Commands</b></summary>
 
 ```powershell
 curl.exe -s -k -w "`nHTTP Response Code: %{http_code}`n" `
@@ -1139,7 +1139,7 @@ curl.exe -s -k -w "`nHTTP Response Code: %{http_code}`n" `
 </details>
 
 <details>
-<summary><b>Linux Commands</b></summary>
+<summary><b>Linux BashShell Commands</b></summary>
 
 ```bash
 curl -sk -w "\nHTTP Response Code: %{http_code}\n" -o >(jq) \
@@ -1180,7 +1180,7 @@ HTTP Response Code: 200
 **Configure Device GUID:**
 
 <details open>
-<summary><b>Windows Commands</b></summary>
+<summary><b>Windows PowerShell Commands</b></summary>
 
 ```powershell
 $env:DEVICE_GUID="<device-guid>"  # GUID from device list or add response
@@ -1189,7 +1189,7 @@ $env:DEVICE_GUID="<device-guid>"  # GUID from device list or add response
 </details>
 
 <details>
-<summary><b>Linux Commands</b></summary>
+<summary><b>Linux BashShell Commands</b></summary>
 
 ```bash
 export DEVICE_GUID=<device-guid>  # GUID from device list or add response
@@ -1200,7 +1200,7 @@ export DEVICE_GUID=<device-guid>  # GUID from device list or add response
 **Get Device:**
 
 <details open>
-<summary><b>Windows Commands</b></summary>
+<summary><b>Windows PowerShell Commands</b></summary>
 
 ```powershell
 curl.exe -s -k -w "`nHTTP Response Code: %{http_code}`n" `
@@ -1212,7 +1212,7 @@ curl.exe -s -k -w "`nHTTP Response Code: %{http_code}`n" `
 </details>
 
 <details>
-<summary><b>Linux Commands</b></summary>
+<summary><b>Linux BashShell Commands</b></summary>
 
 ```bash
 curl -sk -w "\nHTTP Response Code: %{http_code}\n" -o >(jq) \
@@ -1570,7 +1570,7 @@ For comprehensive documentation and all available commands, refer to the DMTF Re
 Most Redfish endpoints require Basic Authentication. Use the credentials as provided during the console execution:
 
 <details open>
-<summary><b>Windows Commands</b></summary>
+<summary><b>Windows PowerShell Commands</b></summary>
 
 ```bash
 # Using curl with Basic Auth
@@ -1580,7 +1580,7 @@ curl.exe -sk -u <admin-user-name>:<admin-password> https://<http_host>:<http_por
 </details>
 
 <details>
-<summary><b>Linux Commands</b></summary>
+<summary><b>Linux BashShell Commands</b></summary>
 
 ```bash
 # Using curl with Basic Auth
@@ -1622,7 +1622,7 @@ The following table provides curl commands for common Redfish API operations. Fo
 ### Use Case 1: Check Power State of All Systems
 
 <details open>
-<summary><b>Windows PowerShell</b></summary>
+<summary><b>Windows PowerShell Commands</b></summary>
 
 ```powershell
 # Get all systems
@@ -1639,7 +1639,7 @@ foreach ($system in $SYSTEMS) {
 </details>
 
 <details>
-<summary><b>Linux/macOS Bash</b></summary>
+<summary><b>Linux BashShell Commands</b></summary>
 
 ```bash
 # Get all systems
@@ -1658,7 +1658,7 @@ done
 ### Use Case 2: Power On All Systems
 
 <details open>
-<summary><b>Windows PowerShell</b></summary>
+<summary><b>Windows PowerShell Commands</b></summary>
 
 ```powershell
 # Get all systems
@@ -1679,7 +1679,7 @@ foreach ($system in $SYSTEMS) {
 </details>
 
 <details>
-<summary><b>Linux/macOS Bash</b></summary>
+<summary><b>Linux BashShell Commands</b></summary>
 
 ```bash
 # Get all systems
@@ -1702,7 +1702,7 @@ done
 ### Use Case 3: Get System Inventory
 
 <details open>
-<summary><b>Windows PowerShell</b></summary>
+<summary><b>Windows PowerShell Commands</b></summary>
 
 ```powershell
 # Get detailed system information
@@ -1715,7 +1715,7 @@ curl.exe -s -k -u admin:password123 `
 </details>
 
 <details>
-<summary><b>Linux/macOS Bash</b></summary>
+<summary><b>Linux BashShell Commands</b></summary>
 
 ```bash
 # Get detailed system information
@@ -1730,7 +1730,7 @@ curl -sk -u admin:password123 \
 ### Use Case 4: Graceful Shutdown All Systems
 
 <details open>
-<summary><b>Windows PowerShell</b></summary>
+<summary><b>Windows PowerShell Commands</b></summary>
 
 ```powershell
 # Get all systems
@@ -1751,7 +1751,7 @@ foreach ($system in $SYSTEMS) {
 </details>
 
 <details>
-<summary><b>Linux/macOS Bash</b></summary>
+<summary><b>Linux BashShell Commands</b></summary>
 
 ```bash
 # Get all systems
