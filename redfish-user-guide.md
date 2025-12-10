@@ -540,17 +540,9 @@ curl -sk https://<http_host>:<http_port>/redfish/v1/ | jq
   "@odata.id": "/redfish/v1",
   "@odata.type": "#ServiceRoot.v1_19_0.ServiceRoot",
   "Id": "RootService",
-  "Links": {
-    "Sessions": {
-      "@odata.id": "/redfish/v1/SessionService/Sessions"
-    }
-  },
   "Name": "Root Service",
   "Product": "Device Management Toolkit - Redfish Service",
   "RedfishVersion": "1.19.0",
-  "Registries": {
-    "@odata.id": "/redfish/v1/Registries"
-  },
   "Systems": {
     "@odata.id": "/redfish/v1/Systems"
   },
@@ -998,12 +990,12 @@ HTTP Response Code: 200
 {
   "connectionStatus": false,
   "mpsInstance": "",
-  "hostname": "10.49.74.134",
+  "hostname": "1.2.3.4",
   "guid": "1dc41c82-8292-4b70-a235-4b6690500913",
   "mpsusername": "",
   "tags": null,
   "tenantId": "",
-  "friendlyName": "HSPE Device",
+  "friendlyName": "Conference Room Device",
   "dnsSuffix": "",
   "username": "admin",
   "password": "",
@@ -1075,17 +1067,9 @@ redfishtool -r <http_host>:<http_port> -S Always root
   "@odata.id": "/redfish/v1",
   "@odata.type": "#ServiceRoot.v1_19_0.ServiceRoot",
   "Id": "RootService",
-  "Links": {
-    "Sessions": {
-      "@odata.id": "/redfish/v1/SessionService/Sessions"
-    }
-  },
   "Name": "Root Service",
   "Product": "Device Management Toolkit - Redfish Service",
   "RedfishVersion": "1.19.0",
-  "Registries": {
-    "@odata.id": "/redfish/v1/Registries"
-  },
   "Systems": {
     "@odata.id": "/redfish/v1/Systems"
   },
