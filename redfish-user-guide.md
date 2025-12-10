@@ -6,6 +6,7 @@
 1. [Introduction](#introduction)
 
    - [Purpose](#purpose)
+   - [Platform Guide](#platform-guide)
    - [Supported Redfish Features](#supported-redfish-features)
    - [Document Structure](#document-structure)
    - [Setup Overview](#setup-overview)
@@ -34,19 +35,15 @@
 5. [Adding a Device to the DMT Console](#adding-a-device-to-the-dmt-console)
 
    - [Device Requirements](#device-requirements)
-   - [Create and Export CCM Activation Profile](#create-and-export-ccm-activation-profile)
-     - [Overview](#overview)
-     - [Step 1: Configure Environment Variables](#step-1-configure-environment-variables)
-     - [Step 2: Log in to the Console](#step-2-log-in-to-the-console)
-     - [Step 3: Verify Authentication](#step-3-verify-authentication)
-     - [Step 4: Create a CCM Profile](#step-4-create-a-ccm-profile)
-     - [Step 5: Export the Profile](#step-5-export-the-profile)
-     - [Troubleshooting Profile Creation](#troubleshooting-profile-creation)
-     - [Next Steps](#next-steps)
-   - [Adding a Device via API](#adding-a-device-via-api)
-     - [Add a Device](#add-a-device)
-     - [List All Devices](#list-all-devices)
-     - [Get Specific Device Details](#get-specific-device-details)
+   - [DMT Console Requirements](#dmt-console-requirements)
+   - [Step 1: Activate Device in CCM Mode](#step-1-activate-device-in-ccm-mode)
+   - [Step 2: Add Devices to Console](#step-2-add-devices-to-console)
+     - [Step 2.1: Setup Environment Variables](#step-21-setup-environment-variables)
+     - [Step 2.2: Log in to the Console](#step-22-log-in-to-the-console)
+     - [Step 2.3: Verify Authentication](#step-23-verify-authentication)
+     - [Step 2.4: Add a Device](#step-24-add-a-device)
+     - [Step 2.5: List All Devices](#step-25-list-all-devices)
+     - [Step 2.6: Get Specific Device Details](#step-26-get-specific-device-details)
 
 6. [Using the Redfish API through DMTF Redfish Tool](#using-the-redfish-api-through-dmtf-redfish-tool)
 
@@ -61,37 +58,41 @@
      - [Perform Power Actions](#perform-power-actions)
      - [Get System Power State](#get-system-power-state)
    - [Advantages Over curl](#advantages-over-curl)
-   - [Additional Resources](#additional-resources-1)
+   - [Additional Resources](#additional-resources)
 
 7. [Using the Redfish API through curl commands](#using-the-redfish-api-through-curl-commands)
 
    - [Authentication](#authentication)
    - [Testing Redfish Endpoints](#testing-redfish-endpoints)
-   - [Common Use Cases](#common-use-cases)
-     - [Use Case 1: Check Power State of All Systems](#use-case-1-check-power-state-of-all-systems)
-     - [Use Case 2: Power On All Systems](#use-case-2-power-on-all-systems)
-     - [Use Case 3: Get System Inventory](#use-case-3-get-system-inventory)
-     - [Use Case 4: Graceful Shutdown All Systems](#use-case-4-graceful-shutdown-all-systems)
-   - [Error Handling](#error-handling)
-     - [Common HTTP Status Codes](#common-http-status-codes)
-     - [Error Response Format](#error-response-format)
-     - [Example: Invalid Reset Type](#example-invalid-reset-type)
 
-8. [Troubleshooting](#troubleshooting)
+8. [Common Use Cases](#common-use-cases)
 
-   - [Common Issues](#common-issues)
-     - [Issue 1: Connection Refused](#issue-1-connection-refused)
-     - [Issue 2: Authentication Failed](#issue-2-authentication-failed)
-     - [Issue 3: Device Not Found](#issue-3-device-not-found)
-     - [Issue 4: Power Action Fails](#issue-4-power-action-fails)
-   - [Port Conflicts](#port-conflicts)
+   - [Use Case 1: Check Power State of All Systems](#use-case-1-check-power-state-of-all-systems)
+   - [Use Case 2: Power On All Systems](#use-case-2-power-on-all-systems)
+   - [Use Case 3: Get System Inventory](#use-case-3-get-system-inventory)
+   - [Use Case 4: Graceful Shutdown All Systems](#use-case-4-graceful-shutdown-all-systems)
 
-9. [Additional Resources](#additional-resources)
+9. [Error Handling](#error-handling)
 
-   - [Documentation](#documentation)
-   - [Tools](#tools)
-   - [Example Scripts](#example-scripts)
-     - [Complete System Check Script](#complete-system-check-script)
+   - [Common HTTP Status Codes](#common-http-status-codes)
+   - [Error Response Format](#error-response-format)
+   - [Example: Invalid Reset Type](#example-invalid-reset-type)
+
+10. [Troubleshooting](#troubleshooting)
+
+    - [Common Issues](#common-issues)
+      - [Issue 1: Connection Refused](#issue-1-connection-refused)
+      - [Issue 2: Authentication Failed](#issue-2-authentication-failed)
+      - [Issue 3: Device Not Found](#issue-3-device-not-found)
+      - [Issue 4: Power Action Fails](#issue-4-power-action-fails)
+    - [Port Conflicts](#port-conflicts)
+
+11. [Additional Resources](#additional-resources)
+
+    - [Documentation](#documentation)
+    - [Tools](#tools)
+    - [Example Scripts](#example-scripts)
+      - [Complete System Check Script](#complete-system-check-script)
 
 </details>
 
@@ -117,8 +118,8 @@ This guide supports both Linux and Windows platforms. Commands and examples are 
 
 **Quick Navigation:**
 
-- **Windows Users:** Expand sections labeled **"Windows Commands"** (open by default)
-- **Linux Users:** Expand sections labeled **"Linux Commands"** (click to expand)
+- **Windows Users:** Expand sections labeled **"Windows PowerShell Commands"** or **"Windows PowerShell Installation"** (open by default)
+- **Linux Users:** Expand sections labeled **"Linux BashShell Commands"** or **"Linux BashShell Installation"** (click to expand)
 - **Platform-Agnostic:** API concepts, responses, and Redfish operations are identical across platforms
 
 ### Supported Redfish Features
@@ -192,12 +193,12 @@ graph TB
     A -->|API Requests <br/> WS-MAN API| E
     A -->|API Requests <br/> WS-MAN API| F
 
-    style A fill:#4CAF50,stroke:#333,stroke-width:2px,color:#fff
-    style B fill:#2196F3,stroke:#333,stroke-width:2px,color:#fff
-    style C fill:#2196F3,stroke:#333,stroke-width:2px,color:#fff
-    style D fill:#FF9800,stroke:#333,stroke-width:2px,color:#fff
-    style E fill:#FF9800,stroke:#333,stroke-width:2px,color:#fff
-    style F fill:#FF9800,stroke:#333,stroke-width:2px,color:#fff
+    style A fill:blue,stroke:black,stroke-width:2px,color:white
+    style B fill:green,stroke:black,stroke-width:2px,color:white
+    style C fill:green,stroke:black,stroke-width:2px,color:white
+    style D fill:blue,stroke:black,stroke-width:2px,color:white
+    style E fill:blue,stroke:black,stroke-width:2px,color:white
+    style F fill:blue,stroke:black,stroke-width:2px,color:white
 ```
 
 **Components:**
@@ -574,20 +575,7 @@ setx NO_PROXY "localhost,127.0.0.1,::1"
 
 ## Adding a Device to the DMT Console
 
-### Device Requirements
-
-To add a device to the DMT Console, ensure:
-
-- Device has Intel AMT enabled
-- Device is network-accessible from the Console server
-- You have device credentials (username/password)
-- AMT firmware version is supported (typically 11.x or higher)
-
-### Create and Export CCM Activation Profile
-
-#### Overview
-
-Before you can add and activate Intel AMT devices, you must create an activation profile. The DMT Console supports two activation modes: Client Control Mode and Admin Control Mode. This section focuses on creating and exporting a CCM (Client Control Mode) activation profile using the DMT Console's REST API.
+The DMT Console supports two activation modes: Client Control Mode(CCM) and Admin Control Mode(ACM). This section focuses on activating the device in CCM Mode.
 
 **CCM (Client Control Mode):**
 
@@ -597,26 +585,40 @@ Before you can add and activate Intel AMT devices, you must create an activation
 - Ideal for testing, deployments, and quick setup
 - Requires user consent for remote operations
 
-**Prerequisites:**
+This section describes the complete workflow for adding a device to the DMT console using CCM Mode, following the procedures documented in [Create Profiles - CCM Activation](<https://device-management-toolkit.github.io/docs/2.29/GetStarted/Enterprise/createProfileCCM/>). The workflow uses APIs described in [Remote Provisioning Server](<https://device-management-toolkit.github.io/docs/2.29/APIs/indexRPS/>) and [Management Provisioning Server](<https://device-management-toolkit.github.io/docs/2.29/APIs/indexMPS/>). Steps involved are:
+
+1. **Activate Device in CCM Mode:** Use RPC (Remote Provisioning Client) to activate Intel AMT devices
+   - [Device Activation Guide](https://device-management-toolkit.github.io/docs/2.29/GetStarted/Enterprise/activateDevice/)
+
+2. **Add Devices to Console:** Once devices are activated, add them to the console for management. See [Adding a Device via API](#adding-a-device-via-api) below
+
+### Device Requirements
+
+To add a device to the DMT Console, ensure:
+
+- Device has Intel AMT enabled
+- Device is network-accessible from the Console server
+- You have device credentials (username/password)
+- AMT firmware version is supported (typically 11.x or higher)
+
+### DMT Console Requirements
 
 - DMT Console must be running
 - Admin credentials for the console
 
-**Workflow Overview:**
+### Step 1: Activate Device in CCM Mode
 
-This section describes the complete workflow for creating CCM activation profiles, following the procedures documented in [Create Profiles - CCM Activation](<https://device-management-toolkit.github.io/docs/2.29/GetStarted/Enterprise/createProfileCCM/>) and [Export Profile](<https://device-management-toolkit.github.io/docs/2.29/GetStarted/Enterprise/exportProfile/>). The workflow uses APIs described in [Remote Provisioning Server](<https://device-management-toolkit.github.io/docs/2.29/APIs/indexRPS/>) and [Management Provisioning Server](<https://device-management-toolkit.github.io/docs/2.29/APIs/indexMPS/>).
+Use RPC (Remote Provisioning Client) to activate Intel AMT devices in CCM mode. Follow the instructions in the official guide:   - [Device Activation Guide](https://device-management-toolkit.github.io/docs/2.29/GetStarted/Enterprise/activateDevice/) to download the RPC onto the AMT device. Use the following command as reference:
 
-**Workflow Steps:**
+```bash
+rpc activate -local -ccm -password <password>
+```
 
-1. **Configure environment variables** - Set up connection and authentication parameters
-2. **Log in to console** - Authenticate and obtain JWT token
-3. **Verify authentication** - Confirm successful login
-4. **Create CCM profile** - Define activation profile settings
-5. **Export the profile** - Generate encrypted YAML file for device activation
+>Note: Note down the password that you use during activation as it will be required later when adding the device to the console.
 
-> **NOTE:** The reference commands are provided for Linux-based systems. For Windows platforms, adapt the environment variable syntax using PowerShell conventions (e.g., `$env:VARIABLE_NAME="value"`).
+### Step 2: Add Devices to Console
 
-#### Step 1: Configure Environment Variables
+#### Step 2.1: Setup Environment Variables
 
 Set up the required environment variables for the profile creation workflow. Replace the placeholder values with your actual configuration.
 
@@ -637,11 +639,13 @@ $env:ADMIN_USERNAME="<admin-user-name>"   # Console admin username
 $env:ADMIN_PASSWORD="<admin-password>"    # Console admin password
 ```
 
-**Profile Configuration:**
+**Device Configuration:**
 
 ```powershell
-$env:PROFILE_NAME="<profile-name>"        # Profile name (e.g., ccmProfile)
-$env:AMT_PASSWORD="<amt-device-password>" # AMT admin password for activated devices
+$env:DEVICE_HOSTNAME="<device-hostname-or-ip>"    # Device hostname or IP address
+$env:DEVICE_FRIENDLY_NAME="<friendly-name>"       # Descriptive name for the device
+$env:DEVICE_USERNAME="admin"                      # AMT username (Typically 'admin')
+$env:DEVICE_PASSWORD="<amt-password>"             # AMT password (Password used during activation)
 ```
 
 **Example Configuration:**
@@ -651,8 +655,10 @@ $env:HTTP_HOST="localhost"
 $env:HTTP_PORT="8181"
 $env:ADMIN_USERNAME="admin"
 $env:ADMIN_PASSWORD="Password@123"
-$env:PROFILE_NAME="ccmProfile"
-$env:AMT_PASSWORD="Password@123"
+$env:DEVICE_HOSTNAME="1.2.3.4"
+$env:DEVICE_FRIENDLY_NAME="Conference Room Device"
+$env:DEVICE_USERNAME="admin"
+$env:DEVICE_PASSWORD="Password@123"
 ```
 
 </details>
@@ -674,11 +680,13 @@ export ADMIN_USERNAME=<admin-user-name>   # Console admin username
 export ADMIN_PASSWORD=<admin-password>    # Console admin password
 ```
 
-**Profile Configuration:**
+**Device Configuration:**
 
 ```bash
-export PROFILE_NAME=<profile-name>        # Profile name (e.g., ccmProfile)
-export AMT_PASSWORD=<amt-device-password> # AMT admin password for activated devices
+export DEVICE_HOSTNAME="<device-hostname-or-ip>"    # Device hostname or IP address
+export DEVICE_FRIENDLY_NAME="<friendly-name>"       # Descriptive name for the device
+export DEVICE_USERNAME="admin"                      # AMT username (typically 'admin')
+export DEVICE_PASSWORD="<amt-password>"             # AMT password (same as profile AMT password)
 ```
 
 **Example Configuration:**
@@ -688,13 +696,16 @@ export HTTP_HOST=localhost
 export HTTP_PORT=8181
 export ADMIN_USERNAME=admin
 export ADMIN_PASSWORD=Password@123
-export PROFILE_NAME=ccmProfile
-export AMT_PASSWORD=Password@123
+export DEVICE_HOSTNAME="1.2.3.4"
+export DEVICE_FRIENDLY_NAME="Conference Room Device"
+export DEVICE_USERNAME="admin"
+export DEVICE_PASSWORD="Password@123"
+
 ```
 
 </details>
 
-#### Step 2: Log in to the Console
+#### Step 2.2: Log in to the Console
 
 > **Goal:** Obtain JWT authentication token
 >
@@ -761,7 +772,7 @@ HTTP Response Code: 200
 - Token is successfully extracted and stored in `$JWT_TOKEN` variable
 - No error messages appear in the console output
 
-#### Step 3: Verify Authentication
+#### Step 2.3: Verify Authentication
 
 **Purpose:** Confirm that authentication was successful and the JWT token is valid.
 
@@ -809,268 +820,11 @@ HTTP Response Code: 200
 
 ---
 
-#### Step 4: Create a CCM Profile
-
-**Purpose:** Create a CCM activation profile with device configuration settings for password-based authentication.
-
-**What this does:** Defines the activation mode (CCM), security settings, remote management features, and device credentials that will be applied when activating devices with this profile. Unlike ACM, CCM uses password-based authentication without requiring certificates.
-
-**Key Profile Settings:**
-
-- **Activation Mode**: `ccmactivate` - Enables Client Control Mode with password-based security
-- **Credentials**: AMT password for device administration (no MEBx password needed for CCM)
-- **Network**: DHCP and IP synchronization enabled
-- **Remote Features**: KVM (Remote Desktop), SOL (Serial Over LAN), IDER (Remote Media) enabled
-- **TLS Mode**: null - CCM doesn't require TLS configuration
-- **User Consent**: All - requires user presence/consent for remote operations (more restrictive than ACM)
-
-**Profile Parameters Explained:**
-
-- `profileName`: Identifier for this profile
-- `activation`: Set to "ccmactivate" for CCM mode
-- `amtPassword`: Admin password for Intel AMT (will be set on activated devices)
-- `mebxPassword`: Set to null for CCM (not used in this mode)
-- `dhcpEnabled`: Use DHCP for network configuration (recommended)
-- `tlsMode`: null - TLS not configured for CCM
-- `tlsSigningAuthority`: null - No certificate authority needed for CCM
-- `kvmEnabled`, `solEnabled`, `iderEnabled`: Enable remote management features
-- `userConsent`: "All" requires user consent for remote operations (enhances security)
-
----
-
-<details open>
-<summary><b>Windows PowerShell Commands</b></summary>
-
-```powershell
-curl.exe -s -k -w "`nHTTP Response Code: %{http_code}`n" -X POST `
-  "https://$($env:HTTP_HOST):$($env:HTTP_PORT)/api/v1/admin/profiles" `
-  --header "Authorization: Bearer $JWT_TOKEN" `
-  --header "Content-Type: application/json" `
-  --data "{`"profileName`":`"$($env:PROFILE_NAME)`",`"activation`":`"ccmactivate`",`"generateRandomPassword`":false,`"amtPassword`":`"$($env:AMT_PASSWORD)`",`"generateRandomMEBxPassword`":false,`"mebxPassword`":null,`"dhcpEnabled`":true,`"ipSyncEnabled`":true,`"localWifiSyncEnabled`":false,`"ciraConfigName`":null,`"ieee8021xProfileName`":null,`"wifiConfigs`":[],`"tlsMode`":null,`"tlsSigningAuthority`":null,`"version`":`"`",`"userConsent`":`"All`",`"iderEnabled`":true,`"kvmEnabled`":true,`"solEnabled`":true,`"uefiWifiSyncEnabled`":false,`"tags`":[]}" |
-  ForEach-Object { if ($_ -notmatch '^HTTP Response Code:') { $_ | jq } else { echo $_ } }
-```
-
-</details>
-
-<details>
-<summary><b>Linux BashShell Commands</b></summary>
-
-```bash
-curl -sk -w "\nHTTP Response Code: %{http_code}\n" -o >(jq) -X POST \
-  "https://$HTTP_HOST:$HTTP_PORT/api/v1/admin/profiles" \
-  -H "Authorization: Bearer $JWT_TOKEN" \
-  -H "Content-Type: application/json" \
-  --data-raw '{"profileName":"'$PROFILE_NAME'","activation":"ccmactivate","generateRandomPassword":false,"amtPassword":"'$AMT_PASSWORD'","generateRandomMEBxPassword":false,"mebxPassword":null,"dhcpEnabled":true,"ipSyncEnabled":true,"localWifiSyncEnabled":false,"ciraConfigName":null,"ieee8021xProfileName":null,"wifiConfigs":[],"tlsMode":null,"tlsSigningAuthority":null,"version":"","userConsent":"All","iderEnabled":true,"kvmEnabled":true,"solEnabled":true,"uefiWifiSyncEnabled":false,"tags":[]}'
-```
-
-</details>
-
-**Expected Response:**
-
-```json
-{
-  "profileName": "ccmProfile",
-  "activation": "ccmactivate",
-  "amtPassword": "Password@123",
-  "mebxPassword": null,
-  "dhcpEnabled": true,
-  "ipSyncEnabled": true,
-  "localWifiSyncEnabled": false,
-  "ciraConfigName": null,
-  "ieee8021xProfileName": null,
-  "wifiConfigs": [],
-  "tlsMode": null,
-  "tlsSigningAuthority": null,
-  "version": "",
-  "userConsent": "All",
-  "iderEnabled": true,
-  "kvmEnabled": true,
-  "solEnabled": true,
-  "uefiWifiSyncEnabled": false,
-  "tags": []
-}
-HTTP Response Code: 201
-```
-
-**✅ Success Indicators:**
-
-- HTTP Response Code should be **201** (Created)
-- Profile is created with all specified settings
-- Profile name matches `$PROFILE_NAME`
-- Activation mode is set to "ccmactivate"
-- `tlsMode` and `tlsSigningAuthority` are null (CCM doesn't use certificates)
-
-**Note:** CCM requires user consent for remote operations.
-
----
-
-#### Step 5: Export the Profile
-
-**Purpose:** Generate an encrypted profile file that can be used to activate Intel AMT devices.
-
-**What this does:** Exports the CCM profile into an encrypted YAML file. This file contains all the configuration and security credentials needed for device activation. The profile is encrypted for security, and you'll receive an encryption key that must be used to decrypt the profile during device activation.
-
-**Important:** Store the encryption key securely - you'll need it to activate devices using this profile.
-
----
-
-<details open>
-<summary><b>Windows PowerShell Commands</b></summary>
-
-```powershell
-$RESPONSE = curl.exe -s -k -w "`n%{http_code}" `
-  "https://$($env:HTTP_HOST):$($env:HTTP_PORT)/api/v1/admin/profiles/export/$($env:PROFILE_NAME)" `
-  --header "Authorization: Bearer $JWT_TOKEN"
-
-# Extract HTTP response code and response body
-$RESPONSE_LINES = $RESPONSE -split "`n"
-$HTTP_CODE = $RESPONSE_LINES[-1]
-$RESPONSE_BODY = $RESPONSE_LINES[0..($RESPONSE_LINES.Length - 2)] -join "`n"
-
-echo "HTTP Response Code: $HTTP_CODE"
-
-# Extract filename and save the content
-$FILENAME = ($RESPONSE_BODY | jq -r '.filename')
-$RESPONSE_BODY | jq -r '.content' | Out-File -FilePath $FILENAME -Encoding UTF8
-echo "Profile saved to: $FILENAME"
-
-# Print the encryption key
-echo "Encryption Key: $($RESPONSE_BODY | jq -r '.key')"
-```
-
-</details>
-
-<details>
-<summary><b>Linux BashShell Commands</b></summary>
-
-```bash
-RESPONSE=$(curl -sk -w "\n%{http_code}" \
-  "https://$HTTP_HOST:$HTTP_PORT/api/v1/admin/profiles/export/$PROFILE_NAME" \
-  -H "Authorization: Bearer $JWT_TOKEN")
-
-# Extract HTTP response code and response body
-HTTP_CODE=$(echo "$RESPONSE" | tail -n1)
-RESPONSE_BODY=$(echo "$RESPONSE" | sed '$d')
-
-echo "HTTP Response Code: $HTTP_CODE"
-
-# Extract filename and save the content
-FILENAME=$(echo "$RESPONSE_BODY" | jq -r '.filename')
-echo "$RESPONSE_BODY" | jq -r '.content' > "$FILENAME"
-echo "Profile saved to: $FILENAME"
-
-# Print the encryption key
-echo "Encryption Key: $(echo "$RESPONSE_BODY" | jq -r '.key')"
-```
-</details>
----
-
-**Expected Response:**
-
-```bash
-HTTP Response Code: 200
-Profile saved to: filename.yaml
-Encryption Key: OpytsKVO+sQ2EkNAl9ju6aUAnq3ZmBqn
-```
-
-**✅ Success Indicators:**
-
-- HTTP Response Code should be **200** (OK)
-- Profile file is created (e.g., `ccmProfile.yaml`) - typically 10-15KB in size
-- Encryption key is displayed (32-character alphanumeric string)
-- File contains base64-encoded encrypted content
-
-**What's in the exported file:**
-
-- Profile configuration (activation mode, passwords, features)
-- Password-based authentication settings
-- All settings encrypted for security
-- Can be used with RPC (Remote Provisioning Client) for device activation
-
-#### Troubleshooting Profile Creation
-
-**Issue: Authentication Token Expired**
-
-- **Symptom:** HTTP 401 (Unauthorized) error during any step
-- **Solution:** JWT tokens expire after ~1 hour. Re-run Step 2 (Login) to obtain a fresh token
-
-**Issue: Profile Creation Fails**
-
-- **Symptom:** HTTP 400 error with validation messages
-- **Solution:** Check that all required fields are provided and passwords meet complexity requirements
-- **Password Requirements:** Typically 8+ characters with mixed case, numbers, and special characters
-
-#### Next Steps
-
-After successfully creating your CCM activation profile, you can:
-
-1. **Activate Devices:** Use RPC (Remote Provisioning Client) to activate Intel AMT devices
-   - [Device Activation Guide](https://device-management-toolkit.github.io/docs/2.29/GetStarted/Enterprise/activateDevice/)
-
-2. **Add Devices to Console:** Once devices are activated, add them to the console for management. See [Adding a Device via API](#adding-a-device-via-api) below
-
-3. **Manage Devices:** Use the Redfish API to perform remote operations on activated devices (power control, KVM, SOL, etc.)
-
----
-
-### Adding a Device via API
+#### Step 2.4: Add a Device
 
 **Purpose:** Add an activated Intel AMT device to the DMT Console for management.
 
 **What this does:** Registers an activated device with the console by providing its connection details and credentials. Once added, the device can be managed through the Redfish API and console interface. The device must be already activated using a CCM profile before adding it to the console.
-
-**Prerequisites:**
-
-- Device must be activated with Intel AMT (using CCM profile)
-- Device must be network accessible from the console
-- Valid JWT token from [Step 2: Log in to the Console](#step-2-log-in-to-the-console)
-- Device AMT credentials (same as `$AMT_PASSWORD` used during profile creation)
-
-**Configure Device Variables:**
-
-<details open>
-<summary><b>Windows PowerShell Commands</b></summary>
-
-```powershell
-$env:DEVICE_HOSTNAME="<device-hostname-or-ip>"    # Device hostname or IP address
-$env:DEVICE_FRIENDLY_NAME="<friendly-name>"       # Descriptive name for the device
-$env:DEVICE_USERNAME="admin"                      # AMT username (typically 'admin')
-$env:DEVICE_PASSWORD="<amt-password>"             # AMT password (same as profile AMT password)
-```
-
-**Example Configuration:**
-
-```powershell
-$env:DEVICE_HOSTNAME="1.2.3.4"
-$env:DEVICE_FRIENDLY_NAME="Conference Room Device"
-$env:DEVICE_USERNAME="admin"
-$env:DEVICE_PASSWORD="Password@123"
-```
-
-</details>
-
-<details>
-<summary><b>Linux BashShell Commands</b></summary>
-
-```bash
-export DEVICE_HOSTNAME=<device-hostname-or-ip>    # Device hostname or IP address
-export DEVICE_FRIENDLY_NAME=<friendly-name>       # Descriptive name for the device
-export DEVICE_USERNAME=admin                      # AMT username (typically 'admin')
-export DEVICE_PASSWORD=<amt-password>             # AMT password (same as profile AMT password)
-```
-
-**Example Configuration:**
-
-```bash
-export DEVICE_HOSTNAME=1.2.3.4
-export DEVICE_FRIENDLY_NAME="Conference Room Device"
-export DEVICE_USERNAME=admin
-export DEVICE_PASSWORD=Password@123
-```
-
-</details>
-
-#### Add a Device
 
 <details open>
 <summary><b>Windows PowerShell Commands</b></summary>
@@ -1137,7 +891,7 @@ HTTP Response Code: 200
 - **Connection failed**: Verify device is network accessible and AMT credentials are correct
 - **TLS errors**: Set `allowSelfSigned` to `true` for devices with self-signed certificates
 
-#### List All Devices
+#### Step 2.5: List All Devices
 
 **Purpose:** Retrieve a list of all devices registered in the console.
 
@@ -1188,7 +942,7 @@ HTTP Response Code: 200
 ]
 ```
 
-#### Get Specific Device Details
+#### Step 2.6: Get Specific Device Details
 
 **Purpose:** Retrieve detailed information about a specific device.
 
@@ -1580,14 +1334,14 @@ For comprehensive documentation and all available commands, refer to the DMTF Re
 
 ## Using the Redfish API through curl commands
 
-## Authentication
+### Authentication
 
 Most Redfish endpoints require Basic Authentication. Use the credentials as provided during the console execution:
 
 <details open>
 <summary><b>Windows PowerShell Commands</b></summary>
 
-```bash
+```powershell
 # Using curl with Basic Auth
 curl.exe -sk -u <admin-user-name>:<admin-password> https://<http_host>:<http_port>/redfish/v1/Systems
 ```
@@ -1610,9 +1364,9 @@ curl -sk -u <admin-user-name>:<admin-password> https://<http_host>:<http_port>/r
 - `/redfish/v1/odata` - OData service document
 - `/redfish/v1/$metadata` - Metadata document
 
-## Testing Redfish Endpoints
+### Testing Redfish Endpoints
 
-The following table provides curl commands for common Redfish API operations. For detailed response examples and verification steps, refer to the corresponding sections in [Redfish Tool Examples](#redfish-tool-examples).
+The following table provides curl commands for common Redfish API operations. For detailed response examples and verification steps, refer to the corresponding sections in [Using Redfish Tool with DMT Console](#using-redfish-tool-with-dmt-console).
 
 **Note for Windows users:** Use `curl.exe` instead of `curl` to ensure the native curl executable is used, as PowerShell has a `curl` alias for `Invoke-WebRequest`.
 
@@ -1962,9 +1716,9 @@ HTTP_PORT=9090 ./console
 
 ```
 
-**Windows (Command Prompt):**
+**Windows (PowerShell):**
 
-```bash
+```powershell
 # Find process using port 8181
 Get-NetTCPConnection -LocalPort 8181 | Select-Object -Property OwningProcess
 
