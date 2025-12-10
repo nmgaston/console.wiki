@@ -224,9 +224,11 @@ The following tools are required to build and test the DMT Console Redfish imple
 |------|---------|---------|
 | Go | 1.24+ | Build the Console application |
 | Git | Latest | Clone repository |
-| curl | 7.81.1 | Test HTTP API endpoints |
+| curl | 7.81.1 or later | Test HTTP API endpoints |
 | Redfish Tool | 1.1.8 | DMTF CLI tool for testing Redfish API endpoints |
-| jq | jq | Pretty-print JSON responses |
+| jq | jq-1.8.1 or later | Pretty-print JSON responses |
+| PowerShell | 7.5.4+ | Scripting environment (Windows) |
+| chocolatey | Latest | Windows package manager (Windows) |
 
 ### Tool Installation
 
