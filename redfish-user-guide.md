@@ -87,12 +87,7 @@
       - [Issue 4: Power Action Fails](#issue-4-power-action-fails)
     - [Port Conflicts](#port-conflicts)
 
-11. [Additional Resources](#additional-resources)
-
-    - [Documentation](#documentation)
-    - [Tools](#tools)
-    - [Example Scripts](#example-scripts)
-      - [Complete System Check Script](#complete-system-check-script)
+11. [Additional Documentation Resources](#additional-documentation-resources)
 
 </details>
 
@@ -1721,66 +1716,11 @@ $env:HTTP_PORT=9090
 
 ---
 
-## Additional Resources
-
-## Documentation
+## Additional Documentation Resources
 
 - [DMTF Redfish Specification](https://www.dmtf.org/standards/redfish)
 - [Redfish Developer Guide](./Redfish-Developer's-Guide.md)
 - [Redfish Systems Resource](./redfish-systems.md)
 - [OData Version 4.0 Specification](http://docs.oasis-open.org/odata/odata/v4.0/odata-v4.0-part1-protocol.html)
-
-
-## Tools
-
-- [curl](https://curl.se/) - Command-line HTTP client
-- [jq](https://stedolan.github.io/jq/) - JSON processor
-
-## Example Scripts
-
-### Complete System Check Script
-
-```bash
-#!/bin/bash
-
-BASE_URL="https://localhost:8181"
-CREDENTIALS="admin:password123"
-
-echo "=== Redfish API Health Check ==="
-echo ""
-
-# Test service root
-echo "1. Testing Service Root..."
-curl -sk $BASE_URL/redfish/v1/ | jq '.Name'
-
-# Test systems collection
-echo "2. Testing Systems Collection..."
-SYSTEM_COUNT=$(curl -sk -u $CREDENTIALS $BASE_URL/redfish/v1/Systems | jq '.["Members@odata.count"]')
-echo "   Found $SYSTEM_COUNT systems"
-
-# Test each system
-echo "3. Testing Individual Systems..."
-SYSTEMS=$(curl -sk -u $CREDENTIALS $BASE_URL/redfish/v1/Systems | jq -r '.Members[]."@odata.id"')
-
-for system in $SYSTEMS; do
-  echo "   - $system"
-  POWER_STATE=$(curl -sk -u $CREDENTIALS "$BASE_URL$system" | jq -r '.PowerState')
-  echo "     PowerState: $POWER_STATE"
-done
-
-echo ""
-echo "=== Health Check Complete ==="
-
-```
-
-Save as `redfish-health-check.sh`, make executable, and run:
-
-```bash
-chmod +x redfish-health-check.sh
-./redfish-health-check.sh
-
-```
-
----
 
 **For questions or support, please refer to the project documentation or contact the development team.**
