@@ -388,7 +388,7 @@ cd console
 
 # Verify you're in the correct directory
 dir
-# You should see directories like: cmd/, pkg/, internal/, config/, etc.
+# You should see directories like: cmd/, pkg/, internal/, config/, redfish/, etc.
 ```
 
 </details>
@@ -403,7 +403,7 @@ cd console
 
 # Verify you're in the correct directory
 ls -la
-# You should see directories like: cmd/, pkg/, internal/, config/, etc.
+# You should see directories like: cmd/, pkg/, internal/, config/, redfish/, etc.
 ```
 
 </details>
@@ -511,14 +511,14 @@ HTTP_PORT=8181 HTTP_HOST=localhost AUTH_ADMIN_USERNAME=<admin-user-name> AUTH_AD
 
 ```bash
 2025/12/06 12:52:48 migrate: environment variable not declared: DB_URL -- using embedded database
-2025/12/06 12:52:48 DB path : /home/ledgepark/.config/device-management-toolkit/console.db
-{"level":"info","time":"2025-12-06T12:52:48+05:30","caller":"/home/ledgepark/rf-ver/console/internal/app/app.go:32","message":"app - Run - version: DEVELOPMENT"}
+2025/12/06 12:52:48 DB path : /home/admin/.config/device-management-toolkit/console.db
+{"level":"info","time":"2025-12-06T12:52:48+05:30","caller":"/home/admin/rf-ver/console/internal/app/app.go:32","message":"app - Run - version: DEVELOPMENT"}
 {"time":"2025-12-06T12:52:48.39601868+05:30","level":"INFO","prefix":"-","file":"service_root.go","line":"251","message":"Loaded 1 services from OpenAPI spec: [Systems]"}
-{"level":"info","time":"2025-12-06T12:52:48+05:30","caller":"/home/ledgepark/rf-ver/console/redfish/component.go:101","message":"Redfish component initialized successfully with 1 OData services"}
-{"level":"warn","time":"2025-12-06T12:52:48+05:30","caller":"/home/ledgepark/rf-ver/console/internal/controller/http/router.go:142","message":"Could not read embedded main.js: open ui/main.js: file does not exist"}
-{"level":"info","time":"2025-12-06T12:52:48+05:30","caller":"/home/ledgepark/rf-ver/console/redfish/component.go:158","message":"Redfish API routes registered with OpenAPI-spec-driven Basic Auth"}
-{"level":"info","time":"2025-12-06T12:52:48+05:30","caller":"/home/ledgepark/rf-ver/console/redfish/component.go:181","message":"Redfish API routes registered successfully"}
-{"level":"info","time":"2025-12-06T12:52:48+05:30","caller":"/home/ledgepark/rf-ver/console/pkg/httpserver/server.go:131","message":"TLS: using existing self-signed certificate cert=/tmp/console_selfsigned.crt key=/tmp/console_selfsigned.key"}
+{"level":"info","time":"2025-12-06T12:52:48+05:30","caller":"/home/admin/rf-ver/console/redfish/component.go:101","message":"Redfish component initialized successfully with 1 OData services"}
+{"level":"warn","time":"2025-12-06T12:52:48+05:30","caller":"/home/admin/rf-ver/console/internal/controller/http/router.go:142","message":"Could not read embedded main.js: open ui/main.js: file does not exist"}
+{"level":"info","time":"2025-12-06T12:52:48+05:30","caller":"/home/admin/rf-ver/console/redfish/component.go:158","message":"Redfish API routes registered with OpenAPI-spec-driven Basic Auth"}
+{"level":"info","time":"2025-12-06T12:52:48+05:30","caller":"/home/admin/rf-ver/console/redfish/component.go:181","message":"Redfish API routes registered successfully"}
+{"level":"info","time":"2025-12-06T12:52:48+05:30","caller":"/home/admin/rf-ver/console/pkg/httpserver/server.go:131","message":"TLS: using existing self-signed certificate cert=/tmp/console_selfsigned.crt key=/tmp/console_selfsigned.key"}
 ```
 
 ### Verifying the Server
@@ -546,7 +546,7 @@ curl -sk https://<http_host>:<http_port>/redfish/v1/ | jq
 }
 
 # Reference log on the Console
-{"level":"info","time":"2025-12-06T15:22:40+05:30","caller":"/home/ledgepark/dmt/console-redfish-nm/pkg/logger/adapters.go:29","message":"[GIN] 2025/12/06 - 15:22:40 | 200 |     795.431µs |   10.190.213.16 | GET      \"/redfish/v1/\""}
+{"level":"info","time":"2025-12-06T15:22:40+05:30","caller":"/home/admin/dmt/console-redfish-nm/pkg/logger/adapters.go:29","message":"[GIN] 2025/12/06 - 15:22:40 | 200 |     795.431µs |   10.190.213.16 | GET      \"/redfish/v1/\""}
 ```
 
 > Note: If you receive connection errors or no response check for any proxy settings on your machine that may be interfering with local connections. If you are not using a proxy, ensure that no proxy environment variables are set (e.g., `HTTP_PROXY`, `HTTPS_PROXY`, `NO_PROXY`).
