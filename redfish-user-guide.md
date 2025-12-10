@@ -211,6 +211,7 @@ graph TB
 - **Operating System:**
   - Linux: Ubuntu 22.04 or later (recommended)
   - Windows: Windows 10/11 or Windows Server 2019/2022
+- **PowerShell:** PowerShell 7.5.4 or later (for Windows users)
 - **Memory:** Minimum 4GB RAM
 - **Disk Space:** At least 2GB free space
 - **Network:** Active network connection for device communication
@@ -383,7 +384,7 @@ redfishtool -V
 
 ```powershell
 # Clone the DMT Console repository
-git clone https://github.com/nmgaston/console.git
+git clone --branch rf-v1.0.0-rc1 https://github.com/nmgaston/console.git
 cd console
 
 # Verify you're in the correct directory
@@ -398,7 +399,7 @@ dir
 
 ```bash
 # Clone the DMT Console repository
-git clone https://github.com/nmgaston/console.git
+git clone --branch rf-v1.0.0-rc1 https://github.com/nmgaston/console.git
 cd console
 
 # Verify you're in the correct directory
@@ -524,6 +525,8 @@ HTTP_PORT=8181 HTTP_HOST=localhost AUTH_ADMIN_USERNAME=<admin-user-name> AUTH_AD
 ### Verifying the Server
 
 Test that the server is running:
+
+> **Note:** On Windows, PowerShell has a built-in `curl` alias for `Invoke-WebRequest`. To use the native curl executable instead, either use `curl.exe` explicitly in commands, or remove the alias by running `Remove-Item Alias:curl` in your PowerShell session.
 
 ```bash
 # Check if the server is listening (use -k to ignore self-signed certificate, -s for silent mode)
