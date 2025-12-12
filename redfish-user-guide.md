@@ -15,11 +15,7 @@
 
    - [System Requirements](#system-requirements)
    - [Required Tools](#required-tools)
-   - [Tool Installation](#tool-installation)
-     - [Installing Go](#installing-go)
-     - [Installing curl](#installing-curl)
-     - [Installing jq](#installing-jq)
-     - [Installing Redfish Tool](#installing-redfish-tool)
+   - [Installing Redfish Tool](#installing-redfish-tool)
 
 3. [Building the DMT Console Application](#building-the-dmt-console-application)
 
@@ -210,7 +206,7 @@ graph TB
 
 - **Operating System:**
   - Linux: Ubuntu 22.04 or later (recommended)
-  - Windows: Windows 10/11 or Windows Server 2019/2022
+  - Windows: Windows 10/11
 - **PowerShell:** PowerShell 7.5.4 or later (for Windows users)
 - **Memory:** Minimum 4GB RAM
 - **Disk Space:** At least 2GB free space
@@ -220,109 +216,72 @@ graph TB
 
 The following tools are required to build and test the DMT Console Redfish implementation:
 
-| Tool | Version | Purpose |
-|------|---------|---------|
-| Go | 1.24+ | Build the Console application |
-| Git | Latest | Clone repository |
-| curl | 7.81.1 or later | Test HTTP API endpoints |
-| Redfish Tool | 1.1.8 | DMTF CLI tool for testing Redfish API endpoints |
-| jq | jq-1.8.1 or later | Pretty-print JSON responses |
-| PowerShell | 7.5.4+ | Scripting environment (Windows) |
-| chocolatey | Latest | Windows package manager (Windows) |
+| Tool | Version | Purpose | Windows | Linux |
+|------|---------|---------|---------|-------|
+| Go | 1.25.5 | Build the Console application | [Download](https://go.dev/dl/go1.25.5.windows-amd64.msi) | [Download](https://go.dev/dl/) |
+| Git | Latest | Clone repository | [Download](https://git-scm.com/download/win) | [Download](https://git-scm.com/download/linux) |
+| PowerShell | 7.5.4+ | Scripting environment | [Download](https://github.com/PowerShell/PowerShell/releases/download/v7.5.4/PowerShell-7.5.4-win-x64.msi) | N/A |
+| curl | 7.81.1+ | Test HTTP API endpoints | Pre-installed | Pre-installed |
+| jq | jq-1.8.1+ | Pretty-print JSON responses | Install via winget/choco | [Download](https://jqlang.github.io/jq/download/) |
+| python | 3.14.2+ | Required for Redfish Tool | [Download](https://www.python.org/downloads/windows/) | Pre-installed |
+| Redfish Tool | 1.1.8 | DMTF CLI tool for Redfish API | [Download](https://github.com/DMTF/Redfishtool) | [Download](https://github.com/DMTF/Redfishtool) |
 
-### Tool Installation
-
-### Installing Go
+Check for all the tools versions as below before proceeding with the next steps:
 
 <details open>
-<summary><b>Windows PowerShell Installation</b></summary>
+<summary><b>Windows PowerShell Commands</b></summary>
 
 ```powershell
-# Download Go installer from https://go.dev/dl/
-# Download: go1.24.0.windows-amd64.msi
+# Note for the commands here using test user name as user1 this could be any user name on your machine
+C:\Users\user1> pwsh --version
+PowerShell 7.5.4
 
-# Run the MSI installer (double-click or use command line)
-msiexec /i go1.24.0.windows-amd64.msi /quiet
+C:\Users\user1> go version
+go version go1.25.5 windows/amd64
 
-# Verify installation (open new Command Prompt window)
-go version
+C:\Users\user1> curl --version
+curl 8.13.0 (Windows) libcurl/8.13.0 Schannel zlib/1.3.1 WinIDN
 
-# Go will be installed to C:\Program Files\Go by default
-# PATH is automatically updated by the installer
+C:\Users\user1> jq --version
+jq-1.8.1
+
+C:\Users\user1> git --version
+git version 2.52.0.windows.1
+
+C:\Users\user1> python --version
+Python 3.14.2
+
+C:\Users\user1>  pip --version
+pip 25.3 from C:\Users\user1\AppData\Local\Programs\Python\Python314\Lib\site-packages\pip (python 3.14)
+
 ```
 
 </details>
 
 <details>
-<summary><b>Linux BashShell Installation</b></summary>
+<summary><b>Linux BashShell Commands</b></summary>
 
 ```bash
-# Download Go (adjust version as needed)
-wget https://go.dev/dl/go1.24.0.linux-amd64.tar.gz
+# Check tool versions on Linux
 
-# Extract to /usr/local
-sudo rm -rf /usr/local/go
-sudo tar -C /usr/local -xzf go1.24.0.linux-amd64.tar.gz
+$ go version
+go version go1.25.5 linux/amd64
 
-# Add to PATH
-echo 'export PATH=$PATH:/usr/local/go/bin' >> ~/.bashrc
-source ~/.bashrc
+$ curl --version
+curl 7.81.0 (x86_64-pc-linux-gnu) libcurl/7.81.0 OpenSSL/3.0.2 zlib/1.2.11
 
-# Verify installation
-go version
-```
+$ jq --version
+jq-1.8.1
 
-</details>
+$ git --version
+git version 2.52.0
 
-### Installing curl
+$ python3 --version
+Python 3.14.2
 
-<details open>
-<summary><b>Windows PowerShell Installation</b></summary>
+$ pip3 --version
+pip 25.3 from /usr/lib/python3/dist-packages/pip (python 3.14)
 
-```powershell
-# curl is pre-installed on Windows 11
-# Verify installation
-curl --version
-# install via Chocolatey if not present:
-choco install curl
-```
-
-</details>
-
-<details>
-<summary><b>Linux BashShell Installation</b></summary>
-
-```bash
-sudo apt update
-sudo apt install curl=7.81.1-1ubuntu1 -y
-curl --version
-```
-
-</details>
-
-### Installing jq
-
-<details open>
-<summary><b>Windows PowerShell Installation</b></summary>
-
-```powershell
-# install via Chocolatey:
-choco install jq
-
-# Verify installation
-jq --version
-```
-
-</details>
-
-<details>
-<summary><b>Linux BashShell Installation</b></summary>
-
-```bash
-sudo apt update
-# Installs jq-1.6
-sudo apt install jq -y
-jq --version
 ```
 
 </details>
@@ -347,19 +306,18 @@ Get-Command python
 # use pip to show where redfishtool is installed
 pip show redfishtool
 # Look for:
-Location: C:\Users\<user>\AppData\Roaming\Python\Python314\site-packages
+Location: C:\Users\user1\AppData\<Local\Roaming>\Programs\Python\Python314\site-packages
 # Then redfishtool.py will be inside the Scripts folder next to that:
-C:\Users\<user>\AppData\Roaming\Python\Python314\Scripts\redfishtool.py
+C:\Users\user1\AppData\<Local\Roaming>\Programs\Python\Python314\Scripts\redfishtool.py
 # Update the below paths accordingly, here's an example
 Remove-Item Alias:redfishtool -ErrorAction SilentlyContinue
 Remove-Item Function:redfishtool -ErrorAction SilentlyContinue
 function redfishtool {
-    & "C:\Program Files\Python314\python.exe" "C:\Users\<user-name>\AppData\Roaming\Python\Python314\Scripts\redfishtool.py" @args
+    & "<location of python>" "<path to the redfishtool folder>\redfishtool.py" @args
 }
 # Verify usage
 redfishtool --help
 ```
-
 </details>
 
 <details>
@@ -511,10 +469,14 @@ HTTP_PORT=8181 HTTP_HOST=localhost AUTH_ADMIN_USERNAME=<admin-user-name> AUTH_AD
 </details>
 
 **Expected output:**
-
 ```bash
+
+# Note : If you are not providing your own encryption key, you will be prompted to generate a new one as shown below. Type 'Y' and press Enter to proceed.
+
 2025/12/06 12:52:48 migrate: environment variable not declared: DB_URL -- using embedded database
 2025/12/06 12:52:48 DB path : /home/admin/.config/device-management-toolkit/console.db
+2025/12/12 20:30:16 ←[31mWarning: Key Not Found, Generate new key? -- This will prevent access to existing data? Y/N: ←[0m
+Y
 {"level":"info","time":"2025-12-06T12:52:48+05:30","caller":"/home/admin/rf-ver/console/internal/app/app.go:32","message":"app - Run - version: DEVELOPMENT"}
 {"time":"2025-12-06T12:52:48.39601868+05:30","level":"INFO","prefix":"-","file":"service_root.go","line":"251","message":"Loaded 1 services from OpenAPI spec: [Systems]"}
 {"level":"info","time":"2025-12-06T12:52:48+05:30","caller":"/home/admin/rf-ver/console/redfish/component.go:101","message":"Redfish component initialized successfully with 1 OData services"}
@@ -1598,9 +1560,9 @@ curl -sk -X POST \
 
 ## Troubleshooting
 
-## Common Issues
+### Common Issues
 
-### Issue 1: Connection Refused
+#### Issue 1: Connection Refused
 
 **Symptom:**
 
@@ -1616,7 +1578,7 @@ curl: (7) Failed to connect to localhost port 8181: Connection refused
 - Restart the application
 
 
-### Issue 2: Authentication Failed
+#### Issue 2: Authentication Failed
 
 **Symptom:**
 
@@ -1638,7 +1600,7 @@ curl: (7) Failed to connect to localhost port 8181: Connection refused
 - Try with correct credentials: `curl -u admin:password123 ...`
 
 
-### Issue 3: Device Not Found
+#### Issue 3: Device Not Found
 
 **Symptom:**
 
@@ -1660,7 +1622,7 @@ curl: (7) Failed to connect to localhost port 8181: Connection refused
 - Verify device is online and reachable
 
 
-### Issue 4: Power Action Fails
+#### Issue 4: Power Action Fails
 
 **Symptom:**
 
@@ -1682,7 +1644,7 @@ curl: (7) Failed to connect to localhost port 8181: Connection refused
 - Ensure device supports the requested power action
 - Check if device is in a valid state for the action
 
-## Port Conflicts
+### Port Conflicts
 
 If port is already in use:
 
