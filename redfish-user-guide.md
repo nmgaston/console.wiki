@@ -1182,7 +1182,7 @@ redfishtool -r <http_host>:<http_port> -u <admin-user-name> -p <admin-user-passw
 Replace `<system-id>` with the actual system identifier (e.g., device GUID).
 
 ```bash
-redfishtool -r <http_host>:<http_port> -u <admin-user-name> -p <admin-user-password> -S Always Systems -I <device-guid>
+redfishtool -r <http_host>:<http_port> -u <admin-user-name> -p <admin-user-password> -S Always Systems -I <device-guid> -T 30
 ```
 
 **Reference Successful Response:**
@@ -1259,7 +1259,7 @@ redfishtool -r <http_host>:<http_port> -u <admin-user-name> -p <admin-user-passw
 **Requires Authentication:** Yes
 
 ```bash
-redfishtool -r <http_host>:<http_port> -u <admin-user-name> -p <admin-user-password> -S Always Systems -I <device-guid> | jq .PowerState
+redfishtool -r <http_host>:<http_port> -u <admin-user-name> -p <admin-user-password> -S Always Systems -T 30 -I <device-guid> | jq .PowerState
 ```
 
 ### Advantages Over curl
