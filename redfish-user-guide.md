@@ -233,7 +233,7 @@ Check for all the tools versions as below before proceeding with the next steps:
 
 ```powershell
 # Note for the commands here using test user name as user1 this could be any user name on your machine
-C:\Users\user1> pwsh --version
+C:\Users\user1> $PSVersionTable.PSVersion
 PowerShell 7.5.4
 
 C:\Users\user1> go version
@@ -259,7 +259,7 @@ pip 25.3 from C:\Users\user1\AppData\Local\Programs\Python\Python314\Lib\site-pa
 </details>
 
 <details>
-<summary><b>Linux BashShell Commands</b></summary>
+<summary><b>Linux Bash Shell Commands</b></summary>
 
 ```bash
 # Check tool versions on Linux
