@@ -359,7 +359,7 @@ dir
 
 ```bash
 # Clone the DMT Console repository
-git clone --branch rf-v1.0.0-rc1 https://github.com/nmgaston/console.git
+git clone --branch rf-v1.0.0 https://github.com/nmgaston/console.git
 cd console
 
 # Verify you're in the correct directory
