@@ -233,7 +233,7 @@ Check for all the tools versions as below before proceeding with the next steps:
 
 ```powershell
 # Note for the commands here using test user name as user1 this could be any user name on your machine
-C:\Users\user1> $PSVersionTable.PSVersion
+C:\Users\user1> pwsh --version
 PowerShell 7.5.4
 
 C:\Users\user1> go version
@@ -344,7 +344,7 @@ redfishtool -V
 
 ```powershell
 # Clone the DMT Console repository
-git clone --branch rf-v1.0.0-rc1 https://github.com/nmgaston/console.git
+git clone --branch rf-v1.0.0 https://github.com/nmgaston/console.git
 cd console
 
 # Verify you're in the correct directory
