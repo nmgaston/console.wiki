@@ -7,140 +7,311 @@
 - [Implementation Guidelines](#implementation-guidelines)
 - [URIs - Supported](#uris---supported)
   - [Status Indicators](#status-indicators)
-- [URIs - Not Supported](#uris---not-supported)
-- [URIs - To be Analysed](#uris---to-be-analysed)
   - [GET /redfish/v1/SessionService - Session Service Root](#get-redfishv1sessionservice---session-service-root)
   - [GET /redfish/v1/SessionService/Sessions - Sessions Collection](#get-redfishv1sessionservicesessions---sessions-collection)
   - [POST /redfish/v1/SessionService/Sessions - Create Session](#post-redfishv1sessionservicesessions---create-session)
   - [GET /redfish/v1/SessionService/Sessions/{SessionId} - Individual Session](#get-redfishv1sessionservicesessionssessionid---individual-session)
   - [DELETE /redfish/v1/SessionService/Sessions/{SessionId} - Delete Session](#delete-redfishv1sessionservicesessionssessionid---delete-session)
+- [URIs - Not Supported](#uris---not-supported)
   - [PATCH /redfish/v1/SessionService - Update Session Service Configuration](#patch-redfishv1sessionservice---update-session-service-configuration)
   - [GET /redfish/v1/SessionService/Sessions/{SessionId}/Oem - Session OEM Extensions](#get-redfishv1sessionservicesessionssessionidoem---session-oem-extensions)
   - [POST /redfish/v1/SessionService/Actions/SessionService.ClearSessions - Clear All Sessions](#post-redfishv1sessionserviceactionssessionserviceclearsessions---clear-all-sessions)
+- [Authentication Flow](#authentication-flow)
 - [Property Support Summary](#property-support-summary)
-  - [Properties with DMT Limitations](#properties-with-dmt-limitations)
+  - [SessionService Properties](#sessionservice-properties)
+  - [Session Properties](#session-properties)
   - [Properties Not Applicable for DMT](#properties-not-applicable-for-dmt)
 
 ## Overview
 
 The SessionService resource provides session management capabilities for the DMT Console's Redfish implementation. This service-level resource handles authentication sessions, token management, and session lifecycle operations while maintaining compatibility with DMTF Redfish standards.
 
-> **📋 PLANNING STATUS**: This document represents future planning for SessionService implementation in DMT Console. All endpoints and features described are currently in the analysis and design phase and are planned for future development.
+> **✅ IMPLEMENTED**: The SessionService is fully implemented and integrated with DMT Console's JWT authentication system. All 5 core endpoints are operational.
 
 **Endpoint Overview:**
 
 - **SessionService** - Provides centralized session management and configuration
 - **Session Creation and Management** - Handles Redfish session establishment and lifecycle
 - **Authentication Token Handling** - Integrates JWT tokens with Redfish sessions
-- **Session Timeout and Cleanup** - Manages automatic session expiration and resource cleanup
-- **Concurrent Session Management** - Enforces session limits and resource allocation
+- **Session Timeout and Cleanup** - Manages automatic session expiration and resource cleanup (5-minute cleanup interval)
+- **Concurrent Session Management** - In-memory session storage with concurrent access safety
 
 ### References
 
-- **DMTF Redfish Specification**: [SessionService Schema](https://redfish.dmtf.org/schemas/v1/SessionService.json)
-- **DMTF Session Schema**: [Session Schema](https://redfish.dmtf.org/schemas/v1/Session.json)
-- **DMT Authentication**: Internal JWT-based authentication system
+- **DMTF Redfish Specification**: [SessionService Schema v1.1.9](https://redfish.dmtf.org/schemas/v1/SessionService.v1_1_9.yaml)
+- **DMTF Session Schema**: [Session Schema v1.7.0](https://redfish.dmtf.org/schemas/v1/Session.v1_7_0.yaml)
+- **DMTF SessionCollection Schema**: [SessionCollection Schema](https://redfish.dmtf.org/schemas/v1/SessionCollection.yaml)
+- **DMT Authentication**: Internal JWT-based authentication system (HS256)
 - **Session Management Standards**: DMTF Redfish session management guidelines
 
 ## Implementation Guidelines
 
-The SessionService implementation must:
+The SessionService implementation follows these principles:
 
-1. **DMT Integration**: Seamlessly integrate with DMT Console's existing JWT authentication system
-2. **Standards Compliance**: Maintain full compatibility with DMTF Redfish SessionService standards
-3. **Security**: Implement robust session security and token management
-4. **Performance**: Provide efficient session management for high-concurrency scenarios
-5. **Resource Management**: Manage session resources and enforce appropriate limits
-6. **Monitoring**: Provide session activity monitoring and analytics capabilities
+1. **DMT Integration**: Seamlessly integrates with DMT Console's existing JWT authentication system
+   - Uses same `AdminUsername`/`AdminPassword` credentials from config
+   - Uses same `JWTKey` for token signing
+   - Uses same `JWTExpiration` for session timeout
+2. **Standards Compliance**: Full compatibility with DMTF Redfish SessionService standards
+   - DMTF-compliant JSON response formatting
+   - Proper OData annotations (`@odata.id`, `@odata.type`)
+3. **Security**: Robust session security and token management
+   - JWT tokens with HS256 signing algorithm
+   - X-Auth-Token header for session authentication
+4. **Performance**: Efficient session management with in-memory storage
+   - O(1) token-to-session lookup
+   - Automatic cleanup of expired sessions every 5 minutes
+5. **Architecture Layers**:
+   - **Entity Layer**: Session data model with UUID, username, JWT token, timestamps
+   - **Repository Layer**: In-memory session storage with concurrent access safety (sync.RWMutex)
+   - **Use Case Layer**: Session creation, validation, and JWT integration
+   - **Handler Layer**: HTTP request/response handling via OpenAPI-generated interface
 
 ## URIs - Supported
 
 ### Status Indicators
 
 - ✅ **Supported** - Fully implemented and tested
-- 🚧 **In Progress** - Currently under development
-- 📋 **Planned** - Scheduled for future implementation
-
-*Note: All endpoints are currently in planning phase and will be implemented as part of the Redfish service expansion.*
-
-## URIs - Not Supported
-
-*This section will be populated with endpoints that are not supported in the current implementation.*
-
-## URIs - To be Analysed
-
-The following SessionService endpoints require analysis for AMT integration, based on DMTF Redfish Publications OpenAPI specification:
+- ⚠️ **DMT Limitation** - Property has limitations due to DMT Console implementation
+- ❌ **Not Supported** - Not implemented in current version
 
 ### GET /redfish/v1/SessionService - Session Service Root
 
-**Status**: 📋 Planned
+**Status**: ✅ Supported
 
-**Purpose**: Retrieve session service configuration
+**Purpose**: Retrieve session service configuration and metadata.
 
-**AMT Integration**: Map to AMT session management capabilities
+**Example Request**:
+```bash
+curl -k -u standalone:G@ppm0ym \
+  https://localhost:8181/redfish/v1/SessionService
+```
+
+**Example Response**:
+```json
+{
+  "@odata.id": "/redfish/v1/SessionService",
+  "@odata.type": "#SessionService.v1_1_9.SessionService",
+  "Id": "SessionService",
+  "Name": "Session Service",
+  "Description": "Session Service",
+  "Status": {
+    "State": "Enabled",
+    "Health": "OK"
+  },
+  "ServiceEnabled": true,
+  "SessionTimeout": 86400,
+  "Sessions": {
+    "@odata.id": "/redfish/v1/SessionService/Sessions"
+  }
+}
+```
 
 ### GET /redfish/v1/SessionService/Sessions - Sessions Collection
 
-**Status**: 📋 Planned
+**Status**: ✅ Supported
 
-**Purpose**: Retrieve active session collection
+**Purpose**: Retrieve collection of all active sessions.
 
-**AMT Integration**: Map to AMT active sessions
+**Example Request**:
+```bash
+curl -k -u standalone:G@ppm0ym \
+  https://localhost:8181/redfish/v1/SessionService/Sessions
+```
+
+**Example Response**:
+```json
+{
+  "@odata.id": "/redfish/v1/SessionService/Sessions",
+  "@odata.type": "#SessionCollection.SessionCollection",
+  "Name": "Session Collection",
+  "Members@odata.count": 1,
+  "Members": [
+    {
+      "@odata.id": "/redfish/v1/SessionService/Sessions/550e8400-e29b-41d4-a716-446655440000"
+    }
+  ]
+}
+```
 
 ### POST /redfish/v1/SessionService/Sessions - Create Session
 
-**Status**: 📋 Planned
+**Status**: ✅ Supported
 
-**Purpose**: Create new authentication session
+**Purpose**: Create a new authentication session (login).
 
-**AMT Integration**: Establish AMT session with credentials
+**Example Request**:
+```bash
+curl -k -X POST \
+  https://localhost:8181/redfish/v1/SessionService/Sessions \
+  -H "Content-Type: application/json" \
+  -d '{"UserName":"standalone","Password":"G@ppm0ym"}'
+```
+
+**Example Response** (HTTP 201 Created):
+```json
+{
+  "@odata.id": "/redfish/v1/SessionService/Sessions/550e8400-e29b-41d4-a716-446655440000",
+  "@odata.type": "#Session.v1_7_0.Session",
+  "Id": "550e8400-e29b-41d4-a716-446655440000",
+  "Name": "User Session",
+  "Description": "User Session",
+  "UserName": "standalone",
+  "CreatedTime": "2024-01-15T10:30:00Z",
+  "SessionType": "Redfish"
+}
+```
+
+**Response Headers**:
+- `X-Auth-Token`: JWT token for subsequent authenticated requests
+- `Location`: URI of the created session resource
 
 ### GET /redfish/v1/SessionService/Sessions/{SessionId} - Individual Session
 
-**Status**: 📋 Planned
+**Status**: ✅ Supported
 
-**Purpose**: Retrieve individual session details
+**Purpose**: Retrieve individual session details.
 
-**AMT Integration**: Map to specific AMT session
+**Example Request**:
+```bash
+curl -k -u standalone:G@ppm0ym \
+  https://localhost:8181/redfish/v1/SessionService/Sessions/{SessionId}
+```
+
+**Example Response**:
+```json
+{
+  "@odata.id": "/redfish/v1/SessionService/Sessions/550e8400-e29b-41d4-a716-446655440000",
+  "@odata.type": "#Session.v1_7_0.Session",
+  "Id": "550e8400-e29b-41d4-a716-446655440000",
+  "Name": "User Session",
+  "Description": "User Session",
+  "UserName": "standalone",
+  "CreatedTime": "2024-01-15T10:30:00Z",
+  "SessionType": "Redfish"
+}
+```
 
 ### DELETE /redfish/v1/SessionService/Sessions/{SessionId} - Delete Session
 
-**Status**: 📋 Planned
+**Status**: ✅ Supported
 
-**Purpose**: Terminate authentication session
+**Purpose**: Terminate an authentication session (logout).
 
-**AMT Integration**: Close AMT session
+**Example Request**:
+```bash
+curl -k -X DELETE -u standalone:G@ppm0ym \
+  https://localhost:8181/redfish/v1/SessionService/Sessions/{SessionId}
+```
+
+**Response**: HTTP 204 No Content
+
+## URIs - Not Supported
+
+The following endpoints are not implemented in the current version:
 
 ### PATCH /redfish/v1/SessionService - Update Session Service Configuration
 
-**Status**: 📋 Planned
+**Status**: ❌ Not Supported
 
-**Purpose**: Update session service settings
+**Purpose**: Update session service settings (e.g., timeout values).
 
-**AMT Integration**: Configure AMT session parameters
+**Reason**: Session configuration is managed through DMT Console's config.yml file.
 
 ### GET /redfish/v1/SessionService/Sessions/{SessionId}/Oem - Session OEM Extensions
 
-**Status**: 📋 Planned
+**Status**: ❌ Not Supported
 
-**Purpose**: Retrieve OEM-specific session properties
+**Purpose**: Retrieve OEM-specific session properties.
 
-**AMT Integration**: Access Intel AMT-specific session data
+**Reason**: No Intel AMT-specific session extensions are currently required.
 
 ### POST /redfish/v1/SessionService/Actions/SessionService.ClearSessions - Clear All Sessions
 
-**Status**: 📋 Planned
+**Status**: ❌ Not Supported
 
-**Purpose**: Terminate all active sessions
+**Purpose**: Terminate all active sessions.
 
-**AMT Integration**: Clear all AMT sessions
+**Reason**: Administrative session management can be accomplished by restarting the service or deleting sessions individually.
+
+## Authentication Flow
+
+### Option 1: Basic Authentication (Existing)
+
+```bash
+curl -k -u standalone:G@ppm0ym \
+  https://localhost:8181/redfish/v1/Systems
+```
+
+### Option 2: Session Token Authentication (New)
+
+```bash
+# Step 1: Create session and capture token
+TOKEN=$(curl -k -s -X POST \
+  https://localhost:8181/redfish/v1/SessionService/Sessions \
+  -H "Content-Type: application/json" \
+  -d '{"UserName":"standalone","Password":"G@ppm0ym"}' \
+  -D - | grep -i "X-Auth-Token" | cut -d' ' -f2 | tr -d '\r')
+
+# Step 2: Use token for subsequent requests
+curl -k -H "X-Auth-Token: $TOKEN" \
+  https://localhost:8181/redfish/v1/Systems
+
+# Step 3: Delete session when done (logout)
+curl -k -X DELETE -H "X-Auth-Token: $TOKEN" \
+  https://localhost:8181/redfish/v1/SessionService/Sessions/{SessionId}
+```
+
+### Configuration Integration
+
+The SessionService uses configuration from DMT Console's `config.yml`:
+
+```yaml
+auth:
+  adminUsername: standalone      # Login credentials
+  adminPassword: G@ppm0ym        # Login credentials
+  jwtKey: your_secret_jwt_key    # JWT signing key (HS256)
+  jwtExpiration: 24h0m0s         # Session timeout
+```
+
+- **Zero additional configuration required** - Redfish sessions use the same authentication settings as DMT Console.
 
 ## Property Support Summary
 
-### Properties with DMT Limitations
+### SessionService Properties
 
-*This section will be populated with properties that have limitations in the DMT Console context.*
+| Property | Support | Notes |
+|----------|---------|-------|
+| `@odata.id` | ✅ | `/redfish/v1/SessionService` |
+| `@odata.type` | ✅ | `#SessionService.v1_1_9.SessionService` |
+| `Id` | ✅ | `SessionService` |
+| `Name` | ✅ | `Session Service` |
+| `Description` | ✅ | `Session Service` |
+| `Status` | ✅ | State: Enabled, Health: OK |
+| `ServiceEnabled` | ✅ | Always `true` |
+| `SessionTimeout` | ✅ | Derived from `jwtExpiration` config (in seconds) |
+| `Sessions` | ✅ | Link to Sessions collection |
+
+### Session Properties
+
+| Property | Support | Notes |
+|----------|---------|-------|
+| `@odata.id` | ✅ | Session URI |
+| `@odata.type` | ✅ | `#Session.v1_7_0.Session` |
+| `Id` | ✅ | UUID v4 format |
+| `Name` | ✅ | `User Session` |
+| `Description` | ✅ | `User Session` |
+| `UserName` | ✅ | Authenticated username |
+| `CreatedTime` | ✅ | ISO 8601 timestamp |
+| `SessionType` | ✅ | Always `Redfish` |
+| `Password` | ❌ | Never returned (security) |
+| `ClientOriginIPAddress` | ⚠️ | Not currently captured |
+| `Oem` | ❌ | OEM extensions not implemented |
 
 ### Properties Not Applicable for DMT
 
-*This section will be populated with properties that are not applicable in the DMT Console environment.*
+| Property | Reason |
+|----------|--------|
+| `MaxConcurrentSessions` | No session limit enforced |
+| `Roles` | Single admin role only |
+| `OemSessionType` | No OEM session types |
