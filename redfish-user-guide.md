@@ -1688,6 +1688,7 @@ $env:HTTP_PORT=9090
 - [DMTF Redfish Specification](https://www.dmtf.org/standards/redfish)
 - [Redfish Developer Guide](./Redfish-Developer's-Guide.md)
 - [Redfish Systems Resource](./redfish-systems.md)
+- [Redfish SessionService Resource](./redfish-sessionservice.md)
 - [OData Version 4.0 Specification](http://docs.oasis-open.org/odata/odata/v4.0/odata-v4.0-part1-protocol.html)
 
 **For questions or support, please refer to the project documentation or contact the development team.**
