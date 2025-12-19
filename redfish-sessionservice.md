@@ -292,6 +292,210 @@ auth:
 | `SessionTimeout` | ✅ | Derived from `jwtExpiration` config (in seconds) |
 | `Sessions` | ✅ | Link to Sessions collection |
 
+## Validation Results
+
+### DMTF Redfish Interop Validator Analysis
+
+**Test Date**: December 19, 2025  
+**Validator Version**: 2.2.9  
+**Target**: https://localhost:8181  
+**Profile**: ConsoleBasicProfile v1.0.0
+
+#### Summary
+
+| Metric | Count |
+|--------|-------|
+| **Pass** | 21 |
+| **Fail** | 0 |
+| **Warnings** | 1 |
+| **Not Tested** | 0 |
+
+✅ **Validation has succeeded.**
+
+#### Validated Resources
+
+| Resource | Endpoint | Result |
+|----------|----------|--------|
+| ServiceRoot | `/redfish/v1/` | ✅ Pass |
+| SessionService | `/redfish/v1/SessionService` | ✅ Pass |
+| SessionCollection | `/redfish/v1/SessionService/Sessions` | ✅ Pass |
+| ComputerSystemCollection | `/redfish/v1/Systems` | ✅ Pass |
+| ComputerSystem | `/redfish/v1/Systems/{id}` | ✅ Pass (1 warning) |
+
+#### Warnings
+
+| Resource | Warning | Notes |
+|----------|---------|-------|
+| ComputerSystem | Missing ActionInfo for Reset action | `@Redfish.ActionInfo` not provided for `#ComputerSystem.Reset` |
+
+#### Profile Requirements Validated
+
+The ConsoleBasicProfile validates the following mandatory properties:
+
+- **ServiceRoot**: `@odata.id`, `Id`, `Name`, `RedfishVersion`, `UUID`, `Systems`, `SessionService`, `Sessions`
+- **SessionService**: `@odata.id`, `Id`, `Name`, `Status`, `Sessions`
+- **SessionCollection**: `@odata.id`, `Name`, `Members`, `Members@odata.count`
+- **ComputerSystem**: `@odata.id`, `Id`, `Name`, `SystemType`, `Status`, `PowerState`, `Actions`
+
+---
+
+### DMTF Redfish Service Validator Analysis (Historical)
+
+**Test Date**: December 19, 2025  
+**Validator Version**: 2.5.1  
+**Target**: https://localhost:8181
+
+#### Summary
+
+| Metric | Count |
+|--------|-------|
+| **Pass** | 25 |
+| **Fail** | 6 |
+| **Warnings** | 6 |
+
+#### Issues Identified (Now Resolved)
+
+##### Service Root (`/redfish/v1/`)
+
+| Type | Issue | Status |
+|------|-------|--------|
+| ✅ Fixed | Mandatory property `Sessions` does not exist | **Resolved** |
+| ⚠️ Warning | Schema not found for `NVMeDomainCollection.NVMeDomainCollection` | Informational |
+| ⚠️ Warning | Schema not found for `StorageSystemCollection.StorageSystemCollection` | Informational |
+| ⚠️ Warning | Schema not found for `StorageServiceCollection.StorageServiceCollection` | Informational |
+
+**Resolution**: Added `Sessions` property to Service Root response in `service_root.go`:
+```json
+{
+  "Sessions": {
+    "@odata.id": "/redfish/v1/SessionService/Sessions"
+  }
+}
+```
+
+##### Systems Collection (`/redfish/v1/Systems`)
+
+| Type | Issue | Status |
+|------|-------|--------|
+| ⚠️ Warning | Schema version mismatch - `ComputerSystem.v1_26_0` not in schema files | Known Issue |
+| ⚠️ Warning | Schema not found for `HostedStorageServices.HostedStorageServices` | Informational |
+
+**Note**: The implementation uses `ComputerSystem.v1_26_0` which is newer than the validator's bundled schema files. This is a validator limitation, not an implementation error.
+
+##### Individual System (`/redfish/v1/Systems/{id}`)
+
+| Type | Issue | Status |
+|------|-------|--------|
+| ⚠️ Warning | Schema version mismatch for `ComputerSystem.v1_26_0` | Known Issue |
+| ⚠️ Warning | Deprecated property `Status` usage | Best Practice |
+
+#### Remaining Recommendations
+
+1. ~~**High Priority**: Add `Sessions` link to Service Root response~~ ✅ **COMPLETED**
+2. **Medium Priority**: Evaluate ComputerSystem schema version alignment
+3. **Low Priority**: Consider migrating from deprecated `Status` property to `Conditions`
+
+---
+
+### DMTF Redfish Protocol Validator Analysis
+
+**Test Date**: December 19, 2025  
+**Validator Version**: Latest  
+**Target**: https://localhost:8181
+
+#### Summary
+
+| Metric | Count |
+|--------|-------|
+| **Pass** | 104 |
+| **Fail** | 20 |
+| **Warnings** | 0 |
+| **Not Tested** | 61 |
+
+#### Issues Identified
+
+##### URI Support
+
+| Test ID | Issue | Status |
+|---------|-------|--------|
+| `PROTO_STD_URIS_SUPPORTED` | `/redfish` endpoint returns 404 | **Action Required** |
+| `PROTO_STD_URI_VERSION` | `/redfish` should return `{"v1": "/redfish/v1/"}` | **Action Required** |
+| `REQ_GET_SERVICE_ROOT_NO_AUTH` | `/redfish` not accessible without auth | **Action Required** |
+
+**Fix Required**: Add `/redfish` endpoint that returns:
+```json
+{"v1": "/redfish/v1/"}
+```
+
+##### HTTP Methods
+
+| Test ID | Issue | Status |
+|---------|-------|--------|
+| `PROTO_HTTP_SUPPORTED_METHODS` | No successful POST responses | Session Auth Issue |
+| `HEAD` method | Returns 405 Method Not Allowed | **Action Required** |
+
+**Fix Required**: Add HEAD method support for all GET endpoints.
+
+##### Response Headers
+
+| Test ID | Issue | Status |
+|---------|-------|--------|
+| `RESP_HEADERS_ALLOW_GET_OR_HEAD` | Missing `Allow` header on GET responses | **Action Required** |
+| `RESP_HEADERS_LINK_REL_DESCRIBED_BY` | Missing `Link` header with `rel=describedby` | **Action Required** |
+| `RESP_HEADERS_WWW_AUTHENTICATE` | Missing `WWW-Authenticate` header on 401 | **Action Required** |
+
+**Fix Required**: Add required response headers:
+- `Allow: GET, HEAD` (or appropriate methods)
+- `Link: </redfish/v1/$metadata>; rel=describedby`
+- `WWW-Authenticate: Basic realm="Redfish"` (on 401 responses)
+
+##### OData
+
+| Test ID | Issue | Status |
+|---------|-------|--------|
+| `REQ_HEADERS_ODATA_VERSION` | Accepts unsupported OData-Version 4.1 | **Action Required** |
+| `RESP_ODATA_SERVICE_CONTEXT` | Wrong `@odata.context` in `/redfish/v1/odata` | **Action Required** |
+
+**Fix Required**: 
+- Return HTTP 412 for `OData-Version: 4.1` (only 4.0 supported)
+- Fix `@odata.context` to return `/redfish/v1/$metadata`
+
+##### Session Management
+
+| Test ID | Issue | Status |
+|---------|-------|--------|
+| `REQ_POST_CREATE_VIA_COLLECTION` | Session creation fails with 401 | Auth Configuration |
+| `REQ_POST_CREATE_TO_MEMBERS_PROP` | POST to `/Sessions/Members` returns 405 | **Action Required** |
+| `SEC_REQUIRE_LOGIN_SESSIONS` | Cannot create login session | Auth Configuration |
+
+**Fix Required**: 
+- Allow unauthenticated POST to `/redfish/v1/SessionService/Sessions` for session creation
+- Support POST to both `/Sessions` and `/Sessions/Members`
+
+##### AccountService / Roles
+
+| Test ID | Issue | Status |
+|---------|-------|--------|
+| `SEC_PRIV_SUPPORT_PREDEFINED_ROLES` | Missing Administrator role | Not Implemented |
+| `SEC_PRIV_SUPPORT_PREDEFINED_ROLES` | Missing Operator role | Not Implemented |
+| `SEC_PRIV_SUPPORT_PREDEFINED_ROLES` | Missing ReadOnly role | Not Implemented |
+
+**Note**: AccountService with predefined roles is not currently implemented. This is expected for a proxy/aggregation service.
+
+#### Priority Fixes
+
+| Priority | Fix | Complexity |
+|----------|-----|------------|
+| 🔴 High | Add `/redfish` endpoint | Low |
+| 🔴 High | Add `Allow` header to responses | Low |
+| 🔴 High | Add `Link` header with `rel=describedby` | Low |
+| 🔴 High | Add `WWW-Authenticate` header on 401 | Low |
+| 🟡 Medium | Add HEAD method support | Medium |
+| 🟡 Medium | Fix OData-Version header validation | Low |
+| 🟡 Medium | Fix `@odata.context` in OData service doc | Low |
+| 🟢 Low | Allow unauthenticated session creation | Medium |
+| 🟢 Low | Support POST to `/Sessions/Members` | Low |
+
 ### Session Properties
 
 | Property | Support | Notes |
@@ -307,11 +511,3 @@ auth:
 | `Password` | ❌ | Never returned (security) |
 | `ClientOriginIPAddress` | ⚠️ | Not currently captured |
 | `Oem` | ❌ | OEM extensions not implemented |
-
-### Properties Not Applicable for DMT
-
-| Property | Reason |
-|----------|--------|
-| `MaxConcurrentSessions` | No session limit enforced |
-| `Roles` | Single admin role only |
-| `OemSessionType` | No OEM session types |
