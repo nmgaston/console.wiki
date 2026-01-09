@@ -83,7 +83,7 @@ The SessionService implementation follows these principles:
 
 **Example Request**:
 ```bash
-curl -k -u standalone:G@ppm0ym \
+curl -k -u username:password \
   https://localhost:8181/redfish/v1/SessionService
 ```
 
@@ -115,7 +115,7 @@ curl -k -u standalone:G@ppm0ym \
 
 **Example Request**:
 ```bash
-curl -k -u standalone:G@ppm0ym \
+curl -k -u username:password \
   https://localhost:8181/redfish/v1/SessionService/Sessions
 ```
 
@@ -145,7 +145,7 @@ curl -k -u standalone:G@ppm0ym \
 curl -k -X POST \
   https://localhost:8181/redfish/v1/SessionService/Sessions \
   -H "Content-Type: application/json" \
-  -d '{"UserName":"standalone","Password":"G@ppm0ym"}'
+  -d '{"UserName":"username","Password":"password"}'
 ```
 
 **Example Response** (HTTP 201 Created):
@@ -174,7 +174,7 @@ curl -k -X POST \
 
 **Example Request**:
 ```bash
-curl -k -u standalone:G@ppm0ym \
+curl -k -u username:password \
   https://localhost:8181/redfish/v1/SessionService/Sessions/{SessionId}
 ```
 
@@ -200,7 +200,7 @@ curl -k -u standalone:G@ppm0ym \
 
 **Example Request**:
 ```bash
-curl -k -X DELETE -u standalone:G@ppm0ym \
+curl -k -X DELETE -u username:password \
   https://localhost:8181/redfish/v1/SessionService/Sessions/{SessionId}
 ```
 
@@ -236,30 +236,100 @@ The following endpoints are not implemented in the current version:
 
 ## Authentication Flow
 
-### Option 1: Basic Authentication (Existing)
+DMT Console supports two authentication methods for accessing Redfish endpoints:
+
+### Option 1: Basic Authentication
+
+HTTP Basic Authentication using credentials from `config.yml`:
 
 ```bash
-curl -k -u standalone:G@ppm0ym \
+curl -k -u username:password \
   https://localhost:8181/redfish/v1/Systems
 ```
 
-### Option 2: Session Token Authentication (New)
+### Option 2: Session Token Authentication (X-Auth-Token)
+
+Redfish session-based authentication using JWT tokens.
+
+#### How X-Auth-Token Works
+
+1. **Session Creation**: Client POSTs credentials to `/SessionService/Sessions`
+2. **Token Generation**: Server generates a JWT token (HS256) and creates a session entry
+3. **Token Response**: Server returns the JWT in the `X-Auth-Token` response header
+4. **Subsequent Requests**: Client includes the token in `X-Auth-Token` request header
+5. **Token Validation**: Server validates JWT signature and checks session existence
+6. **Session Termination**: Client DELETEs the session resource to logout
+
+#### Authentication Precedence
+
+When both authentication methods are present, **X-Auth-Token takes precedence** over Basic Authentication (per DMTF Redfish specification).
+
+```
+Request arrives → Check X-Auth-Token header → If valid, grant access
+                                            → If missing/invalid, check Basic Auth
+                                            → If Basic Auth valid, grant access
+                                            → Otherwise, return 401 Unauthorized
+```
+
+### Testing X-Auth-Token Authentication
+
+#### Step 1: Create Session and Capture Token
 
 ```bash
-# Step 1: Create session and capture token
-TOKEN=$(curl -k -s -X POST \
+# Create session and extract token and session ID
+RESPONSE=$(curl -k -s -X POST \
   https://localhost:8181/redfish/v1/SessionService/Sessions \
   -H "Content-Type: application/json" \
-  -d '{"UserName":"standalone","Password":"G@ppm0ym"}' \
-  -D - | grep -i "X-Auth-Token" | cut -d' ' -f2 | tr -d '\r')
+  -d '{"UserName":"username","Password":"password"}' \
+  -D /dev/stdout)
 
-# Step 2: Use token for subsequent requests
+# Extract token from headers
+TOKEN=$(echo "$RESPONSE" | grep -i "X-Auth-Token" | cut -d' ' -f2 | tr -d '\r')
+
+# Extract session ID from response body
+SESSION_ID=$(echo "$RESPONSE" | tail -1 | jq -r '.Id')
+
+echo "Token: $TOKEN"
+echo "Session ID: $SESSION_ID"
+```
+
+#### Step 2: Use Token for API Requests
+
+The X-Auth-Token can be used to access **any** protected Redfish endpoint:
+
+```bash
+# Access Systems collection
 curl -k -H "X-Auth-Token: $TOKEN" \
   https://localhost:8181/redfish/v1/Systems
 
-# Step 3: Delete session when done (logout)
+# Access SessionService
+curl -k -H "X-Auth-Token: $TOKEN" \
+  https://localhost:8181/redfish/v1/SessionService
+
+# Access active sessions
+curl -k -H "X-Auth-Token: $TOKEN" \
+  https://localhost:8181/redfish/v1/SessionService/Sessions
+```
+
+#### Step 3: Logout (Delete Session)
+
+```bash
+# Delete session using the token
 curl -k -X DELETE -H "X-Auth-Token: $TOKEN" \
-  https://localhost:8181/redfish/v1/SessionService/Sessions/{SessionId}
+  "https://localhost:8181/redfish/v1/SessionService/Sessions/$SESSION_ID"
+
+# Response: HTTP 204 No Content
+```
+
+#### Step 4: Verify Token is Invalid After Logout
+
+```bash
+# This should return 401 Unauthorized
+curl -k -H "X-Auth-Token: $TOKEN" \
+  https://localhost:8181/redfish/v1/Systems
+
+# Expected response:
+# {"error":"Unauthorized access"}
 ```
 
 ### Configuration Integration
@@ -268,8 +338,8 @@ The SessionService uses configuration from DMT Console's `config.yml`:
 
 ```yaml
 auth:
-  adminUsername: standalone      # Login credentials
-  adminPassword: G@ppm0ym        # Login credentials
+  adminUsername: your_username   # Login credentials
+  adminPassword: your_password   # Login credentials
   jwtKey: your_secret_jwt_key    # JWT signing key (HS256)
   jwtExpiration: 24h0m0s         # Session timeout
 ```
