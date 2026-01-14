@@ -43,6 +43,7 @@ The SessionService resource provides session management capabilities for the DMT
 - **DMTF SessionCollection Schema**: [SessionCollection Schema](https://redfish.dmtf.org/schemas/v1/SessionCollection.yaml)
 - **DMT Authentication**: Internal JWT-based authentication system (HS256)
 - **Session Management Standards**: DMTF Redfish session management guidelines
+- **Testing with redfishtool**: See [redfishtool Commands](#redfishtool-commands) section below
 
 ## Implementation Guidelines
 
@@ -581,3 +582,242 @@ The ConsoleBasicProfile validates the following mandatory properties:
 | `Password` | ❌ | Never returned (security) |
 | `ClientOriginIPAddress` | ⚠️ | Not currently captured |
 | `Oem` | ❌ | OEM extensions not implemented |
+```
+
+---
+
+## redfishtool Commands
+
+The Redfish SessionService can be tested and managed using the `redfishtool` command-line utility. Below are practical examples for testing session operations.
+
+### Prerequisites
+
+```bash
+# Install redfishtool
+pip install redfishtool
+
+# For DMT Console (localhost:8181)
+export REDFISH_HOST=localhost:8181
+export REDFISH_USER=username
+export REDFISH_PASS=password
+```
+
+### Common Options
+
+| Option | Description | Example |
+|--------|-------------|---------|
+| `-r` | Remote host and port | `-r localhost:8181` |
+| `-S` | Security mode | `-S Always` (HTTPS) |
+| `-u` | Username | `-u standalone` |
+| `-p` | Password | `-p G@ppm0ym` |
+| `-k` | Skip certificate verify (curl) | `-k` |
+
+### 1. Get ServiceRoot (Public - No Auth)
+
+**Purpose**: Test public endpoint access
+
+```bash
+redfishtool -r localhost:8181 -S Always raw GET /redfish/v1
+```
+
+**Response**:
+```json
+{
+  "@odata.context": "/redfish/v1/$metadata#ServiceRoot.ServiceRoot",
+  "@odata.id": "/redfish/v1",
+  "@odata.type": "#ServiceRoot.v1_19_0.ServiceRoot",
+  "SessionService": { "@odata.id": "/redfish/v1/SessionService" }
+}
+```
+
+---
+
+### 2. Get SessionService Metadata (Requires Auth)
+
+**Purpose**: Get session service configuration
+
+```bash
+redfishtool -r localhost:8181 -S Always -u username -p password SessionService
+```
+
+**Response**:
+```json
+{
+  "@odata.id": "/redfish/v1/SessionService",
+  "@odata.type": "#SessionService.v1_1_9.SessionService",
+  "ServiceEnabled": true,
+  "SessionTimeout": 1800,
+  "Sessions": { "@odata.id": "/redfish/v1/SessionService/Sessions" },
+  "SessionsCount": 0
+}
+```
+
+---
+
+### 3. Create Session (Login) - No Pre-Auth Required ✅
+
+**Purpose**: Create a new session and get JWT token
+
+**Important**: POST is a **public endpoint** - no pre-authentication needed!
+
+```bash
+redfishtool -r localhost:8181 -S Always -u username -p password SessionService login
+```
+
+**Response**:
+```json
+{
+  "SessionId": "48f47e40-d001-4ae7-8dda-c2f1ad0fcb89",
+  "SessionLocation": "/redfish/v1/SessionService/Sessions/48f47e40-d001-4ae7-8dda-c2f1ad0fcb89",
+  "X-Auth-Token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+}
+```
+
+**Key Points**:
+- ✅ No pre-authentication required for POST
+- Returns JWT token in `X-Auth-Token` field
+- Token can be used in subsequent requests with `X-Auth-Token` header
+- Session ID can be used to identify the session
+
+---
+
+### 4. List All Sessions (Requires Auth)
+
+**Purpose**: Get all active sessions
+
+```bash
+redfishtool -r localhost:8181 -S Always -u username -p password SessionService Sessions
+```
+
+**Response**:
+```json
+{
+  "@odata.type": "#SessionCollection.SessionCollection",
+  "@odata.id": "/redfish/v1/SessionService/Sessions",
+  "Members": [
+    { "@odata.id": "/redfish/v1/SessionService/Sessions/48f47e40-d001-4ae7-8dda-c2f1ad0fcb89" }
+  ],
+  "Members@odata.count": 1
+}
+```
+
+---
+
+### 5. Get Session Details (Requires Auth)
+
+**Purpose**: Get detailed information about a specific session
+
+```bash
+redfishtool -r localhost:8181 -S Always -u username -p password \
+  SessionService Sessions 48f47e40-d001-4ae7-8dda-c2f1ad0fcb89
+```
+
+**Response**:
+```json
+{
+  "@odata.id": "/redfish/v1/SessionService/Sessions/48f47e40-d001-4ae7-8dda-c2f1ad0fcb89",
+  "@odata.type": "#Session.v1_7_0.Session",
+  "Id": "48f47e40-d001-4ae7-8dda-c2f1ad0fcb89",
+  "Name": "User Session",
+  "UserName": "standalone",
+  "CreatedTime": "2026-01-14T11:13:01+05:30",
+  "SessionTimeout": 1800,
+  "ClientOriginIPAddress": "127.0.0.1"
+}
+```
+
+---
+
+### 6. Delete Session (Logout) - Auth Required ✅
+
+**Purpose**: Terminate a session
+
+**Important**: DELETE requires authentication credentials!
+
+#### Method 1: Using Session Location Path
+
+```bash
+redfishtool -r localhost:8181 -S Always -u username -p password \
+  SessionService logout -l /redfish/v1/SessionService/Sessions/48f47e40-d001-4ae7-8dda-c2f1ad0fcb89
+```
+
+#### Method 2: Using Session ID Only
+
+```bash
+redfishtool -r localhost:8181 -S Always -u username -p password \
+  SessionService logout -i 48f47e40-d001-4ae7-8dda-c2f1ad0fcb89
+```
+
+---
+
+### 7. Authentication Summary
+
+| Operation | Endpoint | Auth Required | Method |
+|-----------|----------|----------------|--------|
+| Get ServiceRoot | `/redfish/v1` | ❌ No | GET |
+| Get SessionService | `/redfish/v1/SessionService` | ✅ Yes | GET |
+| Get Sessions | `/redfish/v1/SessionService/Sessions` | ✅ Yes | GET |
+| **Create Session** | `/redfish/v1/SessionService/Sessions` | ❌ **No** | POST |
+| Get Session Details | `/redfish/v1/SessionService/Sessions/{ID}` | ✅ Yes | GET |
+| Delete Session | `/redfish/v1/SessionService/Sessions/{ID}` | ✅ **Yes** | DELETE |
+
+---
+
+### 8. Complete Session Lifecycle Script
+
+```bash
+#!/bin/bash
+
+HOST="localhost:8181"
+USER="standalone"
+PASS="G@ppm0ym"
+
+echo "=== [1] LOGIN - Create new session ==="
+LOGIN=$(redfishtool -r $HOST -S Always -u $USER -p $PASS SessionService login 2>&1)
+SESSION_ID=$(echo "$LOGIN" | python3 -c "import sys, json; data=json.load(sys.stdin); print(data['SessionId'])")
+echo "✓ Session ID: $SESSION_ID"
+
+echo -e "\n=== [2] LIST - Get all sessions ==="
+redfishtool -r $HOST -S Always -u $USER -p $PASS SessionService Sessions | grep Members@odata.count
+
+echo -e "\n=== [3] DETAILS - Get session information ==="
+curl -k -s -u $USER:$PASS https://$HOST/redfish/v1/SessionService/Sessions/$SESSION_ID | python3 -m json.tool | grep -E '"(Id|UserName|CreatedTime)"'
+
+echo -e "\n=== [4] LOGOUT - Delete session ==="
+redfishtool -r $HOST -S Always -u $USER -p $PASS SessionService logout -l /redfish/v1/SessionService/Sessions/$SESSION_ID
+echo "✓ Session deleted"
+
+echo -e "\n=== [5] VERIFY - Confirm deletion ==="
+COUNT=$(redfishtool -r $HOST -S Always -u $USER -p $PASS SessionService Sessions | grep Members@odata.count | grep -o '[0-9]*')
+echo "✓ Active sessions: $COUNT"
+```
+
+---
+
+### 9. Quick Reference
+
+```bash
+# Get ServiceRoot (public)
+redfishtool -r localhost:8181 -S Always raw GET /redfish/v1
+
+# Get SessionService info
+redfishtool -r localhost:8181 -S Always -u standalone -p G@ppm0ym SessionService
+
+# List sessions
+redfishtool -r localhost:8181 -S Always -u standalone -p G@ppm0ym SessionService Sessions
+
+# Create session (NO pre-auth)
+redfishtool -r localhost:8181 -S Always -u standalone -p G@ppm0ym SessionService login
+
+# Delete session (auth required)
+redfishtool -r localhost:8181 -S Always -u standalone -p G@ppm0ym \
+  SessionService logout -l /redfish/v1/SessionService/Sessions/<ID>
+```
+
+---
+
+### 10. See Also
+
+- [Comprehensive redfishtool Documentation](../REDFISHTOOL_SESSION_COMMANDS.md)
+- [Redfish Standards](https://redfish.dmtf.org/)
+- [DMT Console README](../../console/README.md)
