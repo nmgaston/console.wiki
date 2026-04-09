@@ -14,33 +14,28 @@
 
 ## Executive Summary
 
-The DMT Console currently provides KVM only through proprietary DMT RESTful APIs. Redfish-standard management workflows enable ecosystem tools and heterogeneous management platforms to operate Intel AMT KVM sessions without proprietary API dependencies.
+The DMT Console currently provides KVM only through proprietary DMT RESTful APIs, limiting integration to purpose-built clients and blocking use with standard Redfish management tooling. This architecture adds Redfish-standard KVM support to remove that barrier — any Redfish-capable management platform or tool can discover capabilities, drive the CCM consent flow where required, and establish a live KVM session against a managed Intel AMT device without proprietary API dependencies.
 
 ### Solution Overview
 
-The solution is structured as two independent planes:
+Redfish standards define KVM support only at the discovery level — the `GraphicalConsole` object advertises capability but does not prescribe how the live stream is established or secured. Given this, the solution is structured as two loosely coupled, independent planes: this makes the integration expectations explicit for third-party management software integrating the DMT Console Redfish implementation, and enables them to embed a streaming client directly into their manageability software. The Data Plane intentionally reuses the existing DMT Redirect infrastructure (`RedirectRoutes` / `Redirector`) — no new streaming path is introduced; only the Redfish Control Plane and token-based authentication are added on top.
 
 **Control Plane** — Redfish `ComputerSystem` API over HTTPS:
 
-- `GET /redfish/v1/Systems/{SystemId}` is the single endpoint for KVM capability discovery. The standard `GraphicalConsole` object (`ServiceEnabled`, `Port`, `MaxConcurrentSessions`, `ConnectTypesSupported`) reports KVM readiness; Intel AMT-specific read-only state (`ControlMode`, `KVMStatus`, `UserConsentStatus`) is embedded under `GraphicalConsole.Oem.Intel.AMT`.
-- For CCM devices, three OEM actions (`RequestKVMConsent`, `SubmitKVMConsentCode`, `CancelKVMConsent`) drive the `IPS_OptInService` consent flow without exposing WS-Man protocol details to the caller.
-- `GenerateRedirectionToken` OEM action generates short-lived tokens for WebSocket authentication.
-- Streaming client obtains token directly for stream use; for CCM, token is obtained after consent is granted.
+- Single endpoint `GET /redfish/v1/Systems/{SystemId}` for KVM capability discovery: the standard `GraphicalConsole` object reports KVM readiness; Intel AMT-specific state (`ControlMode`, `KVMStatus`, `UserConsentStatus`) is exposed under `GraphicalConsole.Oem.Intel.AMT`.
+- For CCM devices, three OEM actions (`RequestKVMConsent`, `SubmitKVMConsentCode`, `CancelKVMConsent`) drive the `IPS_OptInService` consent flow without exposing WS-Man details to the caller.
+- `GenerateRedirectionToken` OEM action issues short-lived tokens for WebSocket authentication; for CCM devices, the token is obtained after consent is granted.
 
-**Data Plane** — Live KVM stream over WebSocket:
+**Data Plane** — Live KVM stream over WebSocket, served by the existing DMT Redirect infrastructure:
 
-- Registered WebSocket route: `/relay/webrelay.ashx`
-- Full client URL is derived from the Console base URL: `ws://{ConsoleHost}/relay/webrelay.ashx` when TLS is disabled, or `wss://{ConsoleHost}/relay/webrelay.ashx` when TLS is enabled.
-- Uses a short-lived Redirection Token (obtained via `GenerateRedirectionToken` OEM action) passed in `Sec-WebSocket-Protocol` header for authentication.
-- Redirection Token must be refreshed periodically during live streaming.
+- WebSocket route `/relay/webrelay.ashx`; clients derive the full URL from the Console base URL (`ws://` or `wss://` depending on TLS configuration).
+- Authenticated via a short-lived Redirection Token passed in `Sec-WebSocket-Protocol`; the token must be refreshed periodically during an active session.
 - Binary relay of keyboard/mouse input and encoded video frames (VNC-RFB / RLE) between client and AMT device.
 
-**DMT Console**:
+**DMT Console** — Protocol bridge between the two planes:
 
-- Translates Redfish control requests to AMT WS-Man calls (`IPS_KVMRedirectionSettingData`, `AMT_RedirectionService`, `CIM_KVMRedirectionSAP`).
-- Relays KVM frames over two supported AMT transport paths:
-  - **CIRA** (Client Initiated Remote Access): for devices behind NAT/firewalls that establish an outbound tunnel to the Console Service.
-  - **Direct LAN**: for devices reachable over the local network; TLS configurable per device via `UseTLS`.
+- Translates Redfish control requests into AMT WS-Man calls (`IPS_KVMRedirectionSettingData`, `AMT_RedirectionService`, `CIM_KVMRedirectionSAP`).
+- Relays KVM frames over CIRA (for devices behind NAT/firewalls that establish an outbound tunnel) or Direct LAN (for locally reachable devices; TLS configurable per device via `UseTLS`).
 
 #### Overall Solution flow
 
@@ -60,12 +55,9 @@ sequenceDiagram
     Note over Client,AMTEN: Step 2 - Capability Discovery & OEM KVM State
 
     Client->>ConsoleService: GET /redfish/v1/Systems/{SystemId}
-    ConsoleService->>AMTEN: WS-Man GET IPS_KVMRedirectionSettingData
-    AMTEN-->>ConsoleService: Is5900PortEnabled, OptInPolicy, SessionTimeout
-    ConsoleService->>AMTEN: WS-Man GET AMT_RedirectionService
-    AMTEN-->>ConsoleService: EnabledState, ListenerEnabled
-    ConsoleService->>AMTEN: WS-Man GET CIM_KVMRedirectionSAP
-    AMTEN-->>ConsoleService: KVM protocol (VNC-RFB), SAP state
+    rect rgb(240, 248, 255)
+        Note over ConsoleService,AMTEN: WS-Man queries to AMT device:<br/>GET IPS_KVMRedirectionSettingData → Is5900PortEnabled, OptInPolicy, SessionTimeout<br/>GET AMT_RedirectionService → EnabledState, ListenerEnabled<br/>GET CIM_KVMRedirectionSAP → VNC-RFB protocol, SAP state
+    end
     ConsoleService-->>Client: 200 OK — GraphicalConsole {ServiceEnabled, ConnectTypesSupported}<br/>+ Oem.Intel.AMT {ControlMode, KVMStatus, UserConsentStatus} + Action targets
 
     Note over Client,AMTEN: Step 3 - Control Mode Decision
@@ -75,11 +67,12 @@ sequenceDiagram
     else CCM — Client Control Mode (ControlMode=CCM, consent required)
         Note over Client,AMTEN: Step 3.1 - Trigger consent prompt on device screen
         Client->>ConsoleService: POST /redfish/v1/Systems/{SystemId}/Actions/Oem/ComputerSystem.RequestKVMConsent
-        ConsoleService->>AMTEN: WS-Man IPS_OptInService::StartOptIn
+        rect rgb(240, 248, 255)
+            Note over ConsoleService,AMTEN: WS-Man: IPS_OptInService::StartOptIn → ReturnValue=0 (SUCCESS)
+        end
         rect rgb(245, 245, 245)
             Note over AMTEN: AMT Device Screen<br/>Displays 6-digit consent code
         end
-        AMTEN-->>ConsoleService: ReturnValue=0 (SUCCESS)
         ConsoleService-->>Client: 200 OK — UserConsentStatus: Requested
 
         Note over Client,AMTEN: Step 3.2 - Poll until local user responds
@@ -92,8 +85,9 @@ sequenceDiagram
         Note over Client,AMTEN: Step 3.3 - Submit 6-digit code obtained from local user
 
         Client->>ConsoleService: POST /redfish/v1/Systems/{SystemId}/Actions/Oem/ComputerSystem.SubmitKVMConsentCode {"ConsentCode": 482916}
-        ConsoleService->>AMTEN: WS-Man IPS_OptInService::SendOptInCode(482916)
-        AMTEN-->>ConsoleService: ReturnValue=0 (SUCCESS) — consent accepted
+        rect rgb(240, 248, 255)
+            Note over ConsoleService,AMTEN: WS-Man: IPS_OptInService::SendOptInCode(482916) → ReturnValue=0 (SUCCESS)
+        end
         ConsoleService-->>Client: 200 OK — UserConsentStatus: Granted
     end
 
@@ -105,10 +99,9 @@ sequenceDiagram
     Note over KVMClient,ConsoleService: Step 5 - WebSocket Stream Establishment
 
     KVMClient->>ConsoleService: WebSocket Upgrade: GET /relay/webrelay.ashx?host={SystemId}&mode={Mode} + Sec-WebSocket-Protocol: {RedirectionToken}
-    ConsoleService->>AMTEN: WS-Man AMT_RedirectionService::RequestStateChange(32771)
-    AMTEN-->>ConsoleService: Redirection service enabled
-    ConsoleService->>AMTEN: WS-Man CIM_KVMRedirectionSAP::RequestStateChange(2)
-    AMTEN-->>ConsoleService: KVM SAP enabled, VNC-RFB channel ready
+    rect rgb(240, 248, 255)
+        Note over ConsoleService,AMTEN: WS-Man commands to enable KVM:<br/>AMT_RedirectionService::RequestStateChange(32771) → redirection service enabled<br/>CIM_KVMRedirectionSAP::RequestStateChange(2) → KVM SAP enabled, VNC-RFB channel ready
+    end
     ConsoleService-->>KVMClient: 101 Switching Protocols — WebSocket tunnel open
 
     Note over KVMClient,AMTEN: Step 6 — Live KVM Session (binary relay over /relay/webrelay.ashx)
@@ -125,15 +118,14 @@ sequenceDiagram
     Note over KVMClient,AMTEN: Step 7 — Session Termination
 
     KVMClient->>ConsoleService: Close KVM window — WebSocket close frame (code 1000)
-    ConsoleService->>AMTEN: WS-Man IPS_KVMRedirectionSettingData::TerminateSession()
-    AMTEN-->>ConsoleService: Session terminated
+    rect rgb(240, 248, 255)
+        Note over ConsoleService,AMTEN: WS-Man: IPS_KVMRedirectionSettingData::TerminateSession() → session terminated
+    end
     ConsoleService-->>KVMClient: WebSocket close acknowledged
     KVMClient->>KVMClient: Clear token from memory
 ```
 
-## Proposed Architecture
-
-### High-Level Design
+## High-Level Design
 
 The architecture follows a layered approach with clear separation between Redfish control callers, KVM streaming clients, and AMT device communication:
 
@@ -198,9 +190,7 @@ Client Layer defines who initiates Redfish control operations and who consumes r
 
 - **Intel AMT Device**: Target devices with AMT firmware supporting KVM redirection via CIRA and WS-Management protocols
 
-### KVM Streaming Architecture
-
-#### External API Contract (Client-Facing)
+## KVM Streaming API Flow (Client-Facing)
 
 1. **Session Authentication (Control Plane)**
     - `POST /redfish/v1/SessionService/Sessions/`
@@ -236,18 +226,7 @@ Client Layer defines who initiates Redfish control operations and who consumes r
 6. **Session Termination**
     - Client closes WebSocket with a close frame (code 1000), or the server terminates the stream on timeout, policy change, or error.
 
-#### Internal Adapter Model (Implementation-Facing)
-
-The `/relay/webrelay.ashx` route is the stable external contract boundary in the Console. Clients derive the full `ws://` or `wss://` URL from the deployed Console base URL. Internally, the Console bridges two independent protocol stacks:
-
-| Layer | External contract | Internal implementation |
-|---|---|---|
-| Control | Redfish `ComputerSystem` HTTPS | AMT WS-Man (`IPS_KVMRedirectionSettingData`, `AMT_RedirectionService`, `CIM_KVMRedirectionSAP`) |
-| Data | WebSocket binary frames | AMT Redirection Protocol over TCP (port 16994 / 16995) via `Redirector` |
-
-This two-layer decoupling means the Redfish API surface and WebSocket stream contract are stable regardless of which AMT transport (CIRA or Direct LAN) carries the underlying connection.
-
-## Redfish API Mode Detection & Handling
+### Redfish API Examples for the Mode Detection and CCM Consent Flow
 
 **Mode Detection**: `GET /redfish/v1/Systems/{SystemId}` is the primary endpoint for KVM capability checks. OEM KVM state is surfaced under `GraphicalConsole.Oem.Intel.AMT` as three read-only fields. OEM action targets for the CCM consent flow are advertised under `Actions.Oem`.
 
@@ -422,13 +401,6 @@ Response (`200 OK`):
 | Any | `Disabled` | `Disabled` | KVM not available on this device |
 
 ---
-
-## Open Items
-
-1. **Canonical external stream path**
-    - Current console code registers the WebSocket route as `/relay/webrelay.ashx`.
-    - Client implementations should derive the full deployment-specific URL from the Console base URL: `ws://{ConsoleHost}/relay/webrelay.ashx` when TLS is disabled, or `wss://{ConsoleHost}/relay/webrelay.ashx` when TLS is enabled.
-
 
 ## References
 
