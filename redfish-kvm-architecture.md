@@ -27,8 +27,9 @@ The solution is structured as two independent planes:
 
 **Data Plane** — Live KVM stream over WebSocket:
 
-- WebSocket endpoint: `wss://{ConsoleHost}/kvm/0/`
-- Authenticated directly with the Redfish session token (`X-Auth-Token`) — no separate token exchange needed.
+- Registered WebSocket route: `/relay/webrelay.ashx`
+- Full client URL is derived from the Console base URL: `ws://{ConsoleHost}/relay/webrelay.ashx` when TLS is disabled, or `wss://{ConsoleHost}/relay/webrelay.ashx` when TLS is enabled.
+- Current implementation reads the Redfish session token from `Sec-WebSocket-Protocol`; no separate token exchange is needed.
 - Binary relay of keyboard/mouse input and encoded video frames (VNC-RFB / RLE) between client and AMT device.
 
 **DMT Console**:
@@ -94,14 +95,14 @@ sequenceDiagram
 
     Note over KVMClient,AMTEN: Step 4 - WebSocket Stream Establishment
 
-    KVMClient->>ConsoleService: WebSocket Upgrade: GET wss://{ConsoleHost}/kvm/0/ Authorization: Bearer {X-Auth-Token}
+    KVMClient->>ConsoleService: WebSocket Upgrade: GET /relay/webrelay.ashx?host={SystemId}&mode={Mode} + Sec-WebSocket-Protocol: {X-Auth-Token}
     ConsoleService->>AMTEN: WS-Man AMT_RedirectionService::RequestStateChange(32771)
     AMTEN-->>ConsoleService: Redirection service enabled
     ConsoleService->>AMTEN: WS-Man CIM_KVMRedirectionSAP::RequestStateChange(2)
     AMTEN-->>ConsoleService: KVM SAP enabled, VNC-RFB channel ready
     ConsoleService-->>KVMClient: 101 Switching Protocols — WebSocket tunnel open
 
-    Note over KVMClient,AMTEN: Step 5 — Live KVM Session (binary relay over wss://{ConsoleHost}/kvm/0/)
+    Note over KVMClient,AMTEN: Step 5 — Live KVM Session (binary relay over /relay/webrelay.ashx)
 
     loop Until user closes session
         KVMClient->>ConsoleService: WebSocket binary: keyboard / mouse input frame
@@ -179,7 +180,7 @@ Client Layer defines who initiates Redfish control operations and who consumes r
 **DMT Console Components**:
 
 - **Redfish Component** (`redfish`): Control-plane HTTP handlers for `ComputerSystem.GraphicalConsole` and OEM actions. Translates Redfish requests to AMT WS-Man calls and back.
-- **KVM Stream Gateway** (`RedirectRoutes`): WebSocket entry point at `wss://{ConsoleHost}/kvm/0/`. Validates the `X-Auth-Token` against the active Redfish session and upgrades the connection.
+- **KVM Stream Gateway** (`RedirectRoutes`): WebSocket entry point at `/relay/webrelay.ashx`. The client constructs the full `ws://` or `wss://` URL from the Console base URL. The handler validates the token supplied in `Sec-WebSocket-Protocol` and uses query parameters `host` and `mode` to route the session.
 - **KVM Stream Backend** (`Redirector`): Manages the AMT-side WS-Man redirection connection (`RedirectConnect`, `RedirectSend`, `RedirectListen`, `RedirectClose`) and relays binary frames over CIRA or Direct LAN.
 
 **Device Layer**:
@@ -208,11 +209,13 @@ Client Layer defines who initiates Redfish control operations and who consumes r
     - `POST .../Actions/Oem/ComputerSystem.CancelKVMConsent` — aborts the consent request at any point via `CancelOptIn`.
 
 4. **Direct WebSocket Stream Establishment (Data Plane)**
-    - WebSocket upgrade to `wss://{ConsoleHost}/kvm/0/`
+    - WebSocket upgrade to the registered route `/relay/webrelay.ashx`
+    - Construct the full client URL from the Console base URL:
+      - `ws://{ConsoleHost}/relay/webrelay.ashx` when Console TLS is disabled
+      - `wss://{ConsoleHost}/relay/webrelay.ashx` when Console TLS is enabled
+    - Include query parameters required by the current handler: `?host={SystemId}&mode={Mode}`
     - No `Connect` action is used.
-    - The `X-Auth-Token` from step 1 is presented directly for stream authentication:
-        - Preferred: `Authorization: Bearer <X-Auth-Token>`
-        - Browser-compatible fallback: `Sec-WebSocket-Protocol: <X-Auth-Token>`
+    - The `X-Auth-Token` from step 1 is presented in `Sec-WebSocket-Protocol: <X-Auth-Token>` for stream authentication.
     - The KVM Stream Gateway validates the token against the active Redfish session — no separate token exchange is needed.
 
 5. **Session Termination**
@@ -220,7 +223,7 @@ Client Layer defines who initiates Redfish control operations and who consumes r
 
 #### Internal Adapter Model (Implementation-Facing)
 
-The `wss://{ConsoleHost}/kvm/0/` WebSocket endpoint is the stable external contract boundary. Internally, the Console bridges two independent protocol stacks:
+The `/relay/webrelay.ashx` route is the stable external contract boundary in the Console. Clients derive the full `ws://` or `wss://` URL from the deployed Console base URL. Internally, the Console bridges two independent protocol stacks:
 
 | Layer | External contract | Internal implementation |
 |---|---|---|
@@ -407,9 +410,9 @@ Response (`200 OK`):
 
 ## Open Items
 
-1. **Finalize canonical external stream path**
-    - Proposed path: `wss://{ConsoleHost}/kvm/0/`.
-    - Decision needed: confirm this as the only client-facing Redfish KVM WebSocket endpoint.
+1. **Canonical external stream path**
+    - Current console code registers the WebSocket route as `/relay/webrelay.ashx`.
+    - Client implementations should derive the full deployment-specific URL from the Console base URL: `ws://{ConsoleHost}/relay/webrelay.ashx` when TLS is disabled, or `wss://{ConsoleHost}/relay/webrelay.ashx` when TLS is enabled.
 
 
 ## References
