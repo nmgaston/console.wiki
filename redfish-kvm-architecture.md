@@ -111,7 +111,10 @@ sequenceDiagram
         ConsoleService->>AMTEN: Relay binary frame — AMT Redirection Protocol TCP (port 16994/16995)
         AMTEN->>ConsoleService: Push encoded video frame (RLE 8 / RLE 16)
         ConsoleService-->>KVMClient: WebSocket binary: video frame — client decodes and renders
-        KVMClient->>ConsoleService: POST /redfish/v1/Systems/{SystemId}/Actions/Oem/IntelComputerSystem.GenerateRedirectionToken (refresh before expiry)
+    end
+
+    loop Periodic token refresh (before RedirectionToken expires)
+        KVMClient->>ConsoleService: POST /redfish/v1/Systems/{SystemId}/Actions/Oem/IntelComputerSystem.GenerateRedirectionToken
         ConsoleService-->>KVMClient: 200 OK — RedirectionToken {newToken, expirationTime}
     end
 
@@ -202,18 +205,19 @@ Client Layer defines who initiates Redfish control operations and who consumes r
     - OEM KVM state is read from `GraphicalConsole.Oem.Intel.AMT`: `ControlMode` (ACM/CCM), `KVMStatus`, and `UserConsentStatus`.
     - OEM action targets are advertised under `Actions.Oem`.
 
-3. **Generate Redirection Token (Control Plane)**
-    - `POST /redfish/v1/Systems/{SystemId}/Actions/Oem/IntelComputerSystem.GenerateRedirectionToken`
-    - Returns a short-lived token used for WebSocket authentication instead of the session token.
-    - Streaming client calls this API directly before Step 5 WebSocket upgrade.
-    - Token must be refreshed periodically during streaming.
-
-4. **CCM User Consent Flow (Control Plane — CCM devices only)**
+3. **CCM User Consent Flow (Control Plane — CCM devices only)**
     - Required when `ControlMode=CCM` and `UserConsentStatus` is not `Granted`.
     - `POST .../Actions/Oem/ComputerSystem.RequestKVMConsent` — triggers `IPS_OptInService::StartOptIn`; device displays a 6-digit code on screen. Response: `UserConsentStatus=Requested`.
     - Poll `GET /redfish/v1/Systems/{SystemId}` until `UserConsentStatus` transitions out of `Requested`.
     - `POST .../Actions/Oem/ComputerSystem.SubmitKVMConsentCode` with `{"ConsentCode": <6-digit>}` — submits the code via `SendOptInCode`. Response: `UserConsentStatus=Granted`.
     - `POST .../Actions/Oem/ComputerSystem.CancelKVMConsent` — aborts the consent request at any point via `CancelOptIn`.
+
+4. **Generate Redirection Token (Control Plane)**
+    - `POST /redfish/v1/Systems/{SystemId}/Actions/Oem/IntelComputerSystem.GenerateRedirectionToken`
+    - Called by the streaming client using the `X-Auth-Token` from Step 1.
+    - Returns a short-lived `RedirectionToken` and its `ExpirationTime`; used for WebSocket authentication instead of the session token.
+    - For CCM devices, call this only after `UserConsentStatus=Granted` (Step 3).
+    - Token must be refreshed periodically during streaming before it expires.
 
 5. **Direct WebSocket Stream Establishment (Data Plane)**
     - WebSocket upgrade to the registered route `/relay/webrelay.ashx`
@@ -221,7 +225,7 @@ Client Layer defines who initiates Redfish control operations and who consumes r
       - `ws://{ConsoleHost}/relay/webrelay.ashx` when Console TLS is disabled
       - `wss://{ConsoleHost}/relay/webrelay.ashx` when Console TLS is enabled
     - Include query parameters: `?host={SystemId}&mode={Mode}`
-    - The redirection token (from step 3) is presented in `Sec-WebSocket-Protocol: <RedirectionToken>` for authentication.
+    - The `RedirectionToken` from Step 4 is presented in `Sec-WebSocket-Protocol: <RedirectionToken>` for authentication.
 
 6. **Session Termination**
     - Client closes WebSocket with a close frame (code 1000), or the server terminates the stream on timeout, policy change, or error.
@@ -389,14 +393,37 @@ Response (`200 OK`):
 }
 ```
 
+**Generate Redirection Token** — `POST #Oem.Intel.AMT.GenerateRedirectionToken`
+
+Called by the streaming client before establishing the WebSocket connection, and periodically during live streaming to refresh the short-lived token:
+
+```http
+POST /redfish/v1/Systems/{SystemId}/Actions/Oem/IntelComputerSystem.GenerateRedirectionToken
+X-Auth-Token: {token}
+Content-Type: application/json
+
+{}
+```
+
+Response (`200 OK`):
+
+```json
+{
+    "RedirectionToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+    "ExpirationTime": "2026-04-10T12:30:45Z"
+}
+```
+
+> Use `RedirectionToken` in `Sec-WebSocket-Protocol` header for the WebSocket upgrade. Refresh before `ExpirationTime` to maintain streaming continuity.
+
 **Dynamic Behavior**: `GraphicalConsole.Oem.Intel.AMT` fields drive the client decision logic:
 
 | `ControlMode` | `UserConsentStatus` | `KVMStatus` | Client action |
 |---|---|---|---|
-| `ACM` | `NotRequired` | `Enabled` | Proceed directly to WebSocket upgrade (Step 4) |
-| `CCM` | `NotRequired` | `Enabled` | Proceed directly to WebSocket upgrade (Step 4) |
+| `ACM` | `NotRequired` | `Enabled` | Generate Redirection Token (Step 4), then WebSocket upgrade (Step 5) |
+| `CCM` | `NotRequired` | `Enabled` | Generate Redirection Token (Step 4), then WebSocket upgrade (Step 5) |
 | `CCM` | `Requested` | `PendingConsent` | Poll `GET /Systems/{SystemId}` until status changes |
-| `CCM` | `Granted` | `Enabled` | Proceed to WebSocket upgrade (Step 4) |
+| `CCM` | `Granted` | `Enabled` | Generate Redirection Token (Step 4), then WebSocket upgrade (Step 5) |
 | `CCM` | `Denied` or `Timeout` | `Enabled` | Re-trigger consent (`RequestKVMConsent`) or abort |
 | Any | `Disabled` | `Disabled` | KVM not available on this device |
 
