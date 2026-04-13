@@ -6,12 +6,6 @@
 >
 > **Reference**: [DMT Architecture Overview](https://device-management-toolkit.github.io/docs/2.28/Reference/architectureOverview/#keyboard-video-mouse-kvm-control)
 
-## Related Documents[TODO]
-
-- **Redfish KVM API Specification** - Detailed API specifications and protocol translation - TODO
-- **Redfish KVM Implementation Guide** - Implementation phases and testing strategies - TODO
-- **Redfish KVM Performance Guide** - Performance considerations and optimization - TODO
-
 ## Executive Summary
 
 The DMT Console currently provides KVM only through proprietary DMT RESTful APIs, limiting integration to purpose-built clients and blocking use with standard Redfish management tooling. This architecture adds Redfish-standard KVM support to remove that barrier — any Redfish-capable management platform or tool can discover capabilities, drive the CCM consent flow where required, and establish a live KVM session against a managed Intel AMT device without proprietary API dependencies.
@@ -24,6 +18,8 @@ Redfish standards define KVM support only at the discovery level — the `Graphi
 
 - Single endpoint `GET /redfish/v1/Systems/{SystemId}` for KVM capability discovery: the standard `GraphicalConsole` object reports KVM readiness; Intel AMT-specific state (`ControlMode`, `KVMStatus`, `UserConsentStatus`) is exposed under `GraphicalConsole.Oem.Intel.AMT`.
 - For CCM devices, three OEM actions (`RequestKVMConsent`, `SubmitKVMConsentCode`, `CancelKVMConsent`) drive the `IPS_OptInService` consent flow without exposing WS-Man details to the caller.
+- `EnableKVM` OEM action (required when `KVMStatus=Disabled`) enables the KVM listener before token generation.
+- `DisableKVM` OEM action (optional cleanup after session termination) disables the KVM listener when no longer needed.
 - `GenerateRedirectionToken` OEM action issues short-lived tokens for WebSocket authentication; for CCM devices, the token is obtained after consent is granted.
 
 **Data Plane** — Live KVM stream over WebSocket, served by the existing DMT Redirect infrastructure:
@@ -60,12 +56,24 @@ sequenceDiagram
     end
     ConsoleService-->>Client: 200 OK — GraphicalConsole {ServiceEnabled, ConnectTypesSupported}<br/>+ Oem.Intel.AMT {ControlMode, KVMStatus, UserConsentStatus} + Action targets
 
-    Note over Client,AMTEN: Step 3 - Control Mode Decision
+    alt KVMStatus=Disabled (from Step 2)
+        Note over Client,ConsoleService: Step 3 - Enable KVM (required if disabled)
+
+        Client->>ConsoleService: POST /redfish/v1/Systems/{SystemId}/Actions/Oem/IntelComputerSystem.EnableKVM
+        rect rgb(240, 248, 255)
+            Note over ConsoleService,AMTEN: WS-Man KVM enable path:<br/>Set KVM listener state (enableKVM=true)<br/>AMT_RedirectionService listener enabled
+        end
+        ConsoleService-->>Client: 200 OK — KVMStatus: Enabled
+    else KVMStatus=Enabled
+        Note over Client: Step 3 skipped — KVM already enabled
+    end
+
+    Note over Client,AMTEN: Step 4 - Control Mode Decision
 
     alt ACM — Admin Control Mode (ControlMode=ACM, UserConsentStatus=NotRequired)
-        Note over Client: No consent required — proceed directly to Step 4
+        Note over Client: No consent required — proceed directly to Step 5
     else CCM — Client Control Mode (ControlMode=CCM, consent required)
-        Note over Client,AMTEN: Step 3.1 - Trigger consent prompt on device screen
+        Note over Client,AMTEN: Step 4.1 - Trigger consent prompt on device screen
         Client->>ConsoleService: POST /redfish/v1/Systems/{SystemId}/Actions/Oem/ComputerSystem.RequestKVMConsent
         rect rgb(240, 248, 255)
             Note over ConsoleService,AMTEN: WS-Man: IPS_OptInService::StartOptIn → ReturnValue=0 (SUCCESS)
@@ -75,14 +83,14 @@ sequenceDiagram
         end
         ConsoleService-->>Client: 200 OK — UserConsentStatus: Requested
 
-        Note over Client,AMTEN: Step 3.2 - Poll until local user responds
+        Note over Client,AMTEN: Step 4.2 - Poll until local user responds
 
         loop GET /redfish/v1/Systems/{SystemId} while UserConsentStatus=Requested
             Client->>ConsoleService: GET /redfish/v1/Systems/{SystemId}
             ConsoleService-->>Client: 200 OK — KVMStatus: PendingConsent, UserConsentStatus: Requested
         end
 
-        Note over Client,AMTEN: Step 3.3 - Submit 6-digit code obtained from local user
+        Note over Client,AMTEN: Step 4.3 - Submit 6-digit code obtained from local user
 
         Client->>ConsoleService: POST /redfish/v1/Systems/{SystemId}/Actions/Oem/ComputerSystem.SubmitKVMConsentCode {"ConsentCode": 482916}
         rect rgb(240, 248, 255)
@@ -91,20 +99,20 @@ sequenceDiagram
         ConsoleService-->>Client: 200 OK — UserConsentStatus: Granted
     end
 
-    Note over KVMClient,ConsoleService: Step 4 - Generate Redirection Token
+    Note over KVMClient,ConsoleService: Step 5 - Generate Redirection Token
 
     KVMClient->>ConsoleService: POST /redfish/v1/Systems/{SystemId}/Actions/Oem/IntelComputerSystem.GenerateRedirectionToken
     ConsoleService-->>KVMClient: 200 OK — RedirectionToken {token, expirationTime}
 
-    Note over KVMClient,ConsoleService: Step 5 - WebSocket Stream Establishment
+    Note over KVMClient,ConsoleService: Step 6 - WebSocket Stream Establishment
 
     KVMClient->>ConsoleService: WebSocket Upgrade: GET /relay/webrelay.ashx?host={SystemId}&mode={Mode} + Sec-WebSocket-Protocol: {RedirectionToken}
     rect rgb(240, 248, 255)
-        Note over ConsoleService,AMTEN: WS-Man commands to enable KVM:<br/>AMT_RedirectionService::RequestStateChange(32771) → redirection service enabled<br/>CIM_KVMRedirectionSAP::RequestStateChange(2) → KVM SAP enabled, VNC-RFB channel ready
+        Note over ConsoleService,AMTEN: WS-Man commands to enable KVM session:<br/>AMT_RedirectionService::RequestStateChange(32771) → redirection service enabled<br/>CIM_KVMRedirectionSAP::RequestStateChange(2) → KVM SAP enabled, VNC-RFB channel ready
     end
     ConsoleService-->>KVMClient: 101 Switching Protocols — WebSocket tunnel open
 
-    Note over KVMClient,AMTEN: Step 6 — Live KVM Session (binary relay over /relay/webrelay.ashx)
+    Note over KVMClient,AMTEN: Step 7 — Live KVM Session (binary relay over /relay/webrelay.ashx)
 
     loop Until user closes session
         KVMClient->>ConsoleService: WebSocket binary: keyboard / mouse input frame
@@ -118,13 +126,25 @@ sequenceDiagram
         ConsoleService-->>KVMClient: 200 OK — RedirectionToken {newToken, expirationTime}
     end
 
-    Note over KVMClient,AMTEN: Step 7 — Session Termination
+    Note over KVMClient,AMTEN: Step 8 — Session Termination
 
     KVMClient->>ConsoleService: Close KVM window — WebSocket close frame (code 1000)
     rect rgb(240, 248, 255)
         Note over ConsoleService,AMTEN: WS-Man: IPS_KVMRedirectionSettingData::TerminateSession() → session terminated
     end
     ConsoleService-->>KVMClient: WebSocket close acknowledged
+
+    alt Optional: Client wants to disable KVM after session ends
+        Note over Client,ConsoleService: Step 9 - Disable KVM (optional — cleanup)
+
+        Client->>ConsoleService: POST /redfish/v1/Systems/{SystemId}/Actions/Oem/IntelComputerSystem.DisableKVM
+        rect rgb(240, 248, 255)
+            Note over ConsoleService,AMTEN: WS-Man KVM disable path:<br/>Set KVM listener state (enableKVM=false)<br/>AMT_RedirectionService listener disabled when no redirection services remain enabled
+        end
+        ConsoleService-->>Client: 200 OK — KVMStatus: Disabled
+    else KVM remains available for future sessions
+        Note over Client: Step 9 skipped — KVM stays enabled for reuse
+    end
     KVMClient->>KVMClient: Clear token from memory
 ```
 
@@ -203,31 +223,36 @@ Client Layer defines who initiates Redfish control operations and who consumes r
     - `GET /redfish/v1/Systems/{SystemId}`
     - Client checks `GraphicalConsole.ServiceEnabled`, `Port`, `MaxConcurrentSessions`, and `ConnectTypesSupported`.
     - OEM KVM state is read from `GraphicalConsole.Oem.Intel.AMT`: `ControlMode` (ACM/CCM), `KVMStatus`, and `UserConsentStatus`.
-    - OEM action targets are advertised under `Actions.Oem`.
+    - OEM action targets are advertised under `Actions.Oem`, including `EnableKVM` and `DisableKVM`.
 
-3. **CCM User Consent Flow (Control Plane — CCM devices only)**
+3. **KVM Service Control (Control Plane — conditional based on KVMStatus)**
+    - Required when `KVMStatus=Disabled`: `POST /redfish/v1/Systems/{SystemId}/Actions/Oem/IntelComputerSystem.EnableKVM` enables the KVM listener.
+    - Optional when `KVMStatus=Enabled`: KVM is already available; proceed to Step 4.
+    - `POST /redfish/v1/Systems/{SystemId}/Actions/Oem/IntelComputerSystem.DisableKVM` can be called after session termination to stop accepting new KVM connections (cleanup step).
+
+4. **CCM User Consent Flow (Control Plane — CCM devices only)**
     - Required when `ControlMode=CCM` and `UserConsentStatus` is not `Granted`.
     - `POST .../Actions/Oem/ComputerSystem.RequestKVMConsent` — triggers `IPS_OptInService::StartOptIn`; device displays a 6-digit code on screen. Response: `UserConsentStatus=Requested`.
     - Poll `GET /redfish/v1/Systems/{SystemId}` until `UserConsentStatus` transitions out of `Requested`.
     - `POST .../Actions/Oem/ComputerSystem.SubmitKVMConsentCode` with `{"ConsentCode": <6-digit>}` — submits the code via `SendOptInCode`. Response: `UserConsentStatus=Granted`.
     - `POST .../Actions/Oem/ComputerSystem.CancelKVMConsent` — aborts the consent request at any point via `CancelOptIn`.
 
-4. **Generate Redirection Token (Control Plane)**
+5. **Generate Redirection Token (Control Plane)**
     - `POST /redfish/v1/Systems/{SystemId}/Actions/Oem/IntelComputerSystem.GenerateRedirectionToken`
     - Called by the streaming client using the `X-Auth-Token` from Step 1.
     - Returns a short-lived `RedirectionToken` and its `ExpirationTime`; used for WebSocket authentication instead of the session token.
-    - For CCM devices, call this only after `UserConsentStatus=Granted` (Step 3).
+    - For CCM devices, call this only after `UserConsentStatus=Granted` (Step 4 — Control Mode Decision).
     - Token must be refreshed periodically during streaming before it expires.
 
-5. **Direct WebSocket Stream Establishment (Data Plane)**
+6. **Direct WebSocket Stream Establishment (Data Plane)**
     - WebSocket upgrade to the registered route `/relay/webrelay.ashx`
     - Construct the full client URL from the Console base URL:
       - `ws://{ConsoleHost}/relay/webrelay.ashx` when Console TLS is disabled
       - `wss://{ConsoleHost}/relay/webrelay.ashx` when Console TLS is enabled
     - Include query parameters: `?host={SystemId}&mode={Mode}`
-    - The `RedirectionToken` from Step 4 is presented in `Sec-WebSocket-Protocol: <RedirectionToken>` for authentication.
+    - The `RedirectionToken` from Step 5 is presented in `Sec-WebSocket-Protocol: <RedirectionToken>` for authentication.
 
-6. **Session Termination**
+7. **Session Termination**
     - Client closes WebSocket with a close frame (code 1000), or the server terminates the stream on timeout, policy change, or error.
 
 ### Redfish API Examples for the Mode Detection and CCM Consent Flow
@@ -362,7 +387,7 @@ Response on accepted (`200 OK`):
 }
 ```
 
-> After `Granted`, proceed to the WebSocket upgrade (Step 4).
+> After `Granted`, proceed to Generate Redirection Token (Step 5), then WebSocket upgrade (Step 6).
 
 **Cancel consent (optional)** — `POST #Oem.Intel.AMT.CancelKVMConsent`
 
@@ -416,14 +441,72 @@ Response (`200 OK`):
 
 > Use `RedirectionToken` in `Sec-WebSocket-Protocol` header for the WebSocket upgrade. Refresh before `ExpirationTime` to maintain streaming continuity.
 
+**Enable KVM** — `POST #Oem.Intel.AMT.EnableKVM`
+
+Request:
+
+```http
+POST /redfish/v1/Systems/{SystemId}/Actions/Oem/IntelComputerSystem.EnableKVM
+X-Auth-Token: {token}
+Content-Type: application/json
+
+{}
+```
+
+Response (`200 OK`):
+
+```json
+{
+    "GraphicalConsole": {
+        "ServiceEnabled": true,
+        "Oem": {
+            "Intel": {
+                "AMT": {
+                    "KVMStatus": "Enabled"
+                }
+            }
+        }
+    }
+}
+```
+
+**Disable KVM** — `POST #Oem.Intel.AMT.DisableKVM`
+
+Request:
+
+```http
+POST /redfish/v1/Systems/{SystemId}/Actions/Oem/IntelComputerSystem.DisableKVM
+X-Auth-Token: {token}
+Content-Type: application/json
+
+{}
+```
+
+Response (`200 OK`):
+
+```json
+{
+    "GraphicalConsole": {
+        "ServiceEnabled": false,
+        "Oem": {
+            "Intel": {
+                "AMT": {
+                    "KVMStatus": "Disabled"
+                }
+            }
+        }
+    }
+}
+```
+
 **Dynamic Behavior**: `GraphicalConsole.Oem.Intel.AMT` fields drive the client decision logic:
 
 | `ControlMode` | `UserConsentStatus` | `KVMStatus` | Client action |
 |---|---|---|---|
-| `ACM` | `NotRequired` | `Enabled` | Generate Redirection Token (Step 4), then WebSocket upgrade (Step 5) |
-| `CCM` | `NotRequired` | `Enabled` | Generate Redirection Token (Step 4), then WebSocket upgrade (Step 5) |
+| `ACM` | `NotRequired` | `Enabled` | Generate Redirection Token (Step 5), then WebSocket upgrade (Step 6) |
+| `CCM` | `NotRequired` | `Enabled` | Generate Redirection Token (Step 5), then WebSocket upgrade (Step 6) |
 | `CCM` | `Requested` | `PendingConsent` | Poll `GET /Systems/{SystemId}` until status changes |
-| `CCM` | `Granted` | `Enabled` | Generate Redirection Token (Step 4), then WebSocket upgrade (Step 5) |
+| `CCM` | `Granted` | `Enabled` | Generate Redirection Token (Step 5), then WebSocket upgrade (Step 6) |
 | `CCM` | `Denied` or `Timeout` | `Enabled` | Re-trigger consent (`RequestKVMConsent`) or abort |
 | Any | `Disabled` | `Disabled` | KVM not available on this device |
 
