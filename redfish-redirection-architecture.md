@@ -19,11 +19,9 @@ Redfish standards define redirection support at the discovery and state level (`
 - Single endpoint `GET /redfish/v1/Systems/{SystemId}` for KVM and SOL capability discovery: `GraphicalConsole` reports KVM readiness and `SerialConsole` reports SOL readiness.
 - Intel AMT-specific KVM state (`ControlMode`, `KVMStatus`, `UserConsentStatus`) is exposed under `GraphicalConsole.Oem.Intel.AMT`.
 - Standard SOL service/capability fields are read from `SerialConsole` (for example `WebSocket.ServiceEnabled`, `MaxConcurrentSessions`, and `WebSocket.ConsoleURI`).
-- Intel AMT-specific SOL state (`ControlMode`, `SOLStatus`) is exposed under `SerialConsole.Oem.Intel.AMT`.
-- **TODO**: Confirm whether CCM mode requires a user consent flow for SOL - verify against AMT firmware behavior and align with the KVM consent model if applicable.
-- For CCM devices, three OEM actions (`RequestKVMConsent`, `SubmitKVMConsentCode`, `CancelKVMConsent`) drive the `IPS_OptInService` consent flow without exposing WS-Man details to the caller.
-- `EnableKVM` OEM action (required when `KVMStatus=Disabled`) enables the KVM listener before token generation.
-- `DisableKVM` OEM action (optional cleanup after session termination) disables the KVM listener when no longer needed.
+- Intel AMT-specific SOL state (`ControlMode`, `SOLStatus`, `UserConsentStatus`) is exposed under `SerialConsole.Oem.Intel.AMT`.
+- For CCM devices, each protocol uses three OEM actions for consent: KVM (`RequestKVMConsent`, `SubmitKVMConsentCode`, `CancelKVMConsent`) and SOL (`RequestSOLConsent`, `SubmitSOLConsentCode`, `CancelSOLConsent`). These actions drive the `IPS_OptInService` consent flow without exposing WS-Man details to the caller.
+- KVM enable/disable is handled via `PATCH /redfish/v1/Systems/{SystemId}` updates to `GraphicalConsole.ServiceEnabled`.
 - SOL enable/disable is handled via `PATCH /redfish/v1/Systems/{SystemId}` updates to `SerialConsole.WebSocket.ServiceEnabled`.
 - `GenerateRedirectionToken` OEM action issues short-lived tokens for WebSocket authentication; for CCM devices, the token is obtained after consent is granted.
 
@@ -65,11 +63,11 @@ sequenceDiagram
     alt KVMStatus=Disabled (from Step 2)
         Note over Client,ConsoleService: Step 3 - Enable KVM (required if disabled)
 
-        Client->>ConsoleService: POST /redfish/v1/Systems/{SystemId}/Actions/Oem/IntelComputerSystem.EnableKVM
+        Client->>ConsoleService: PATCH /redfish/v1/Systems/{SystemId} {"GraphicalConsole":{"ServiceEnabled":true}}
         rect rgb(240, 248, 255)
             Note over ConsoleService,AMTEN: WS-Man KVM enable path:<br/>Set KVM listener state (enableKVM=true)<br/>AMT_RedirectionService listener enabled
         end
-        ConsoleService-->>Client: 200 OK — KVMStatus: Enabled
+        ConsoleService-->>Client: 200 OK — GraphicalConsole.ServiceEnabled: true, KVMStatus: Enabled
     else KVMStatus=Enabled
         Note over Client: Step 3 skipped — KVM already enabled
     end
@@ -143,11 +141,11 @@ sequenceDiagram
     alt Optional: Client wants to disable KVM after session ends
         Note over Client,ConsoleService: Step 9 - Disable KVM (optional — cleanup)
 
-        Client->>ConsoleService: POST /redfish/v1/Systems/{SystemId}/Actions/Oem/IntelComputerSystem.DisableKVM
+        Client->>ConsoleService: PATCH /redfish/v1/Systems/{SystemId} {"GraphicalConsole":{"ServiceEnabled":false}}
         rect rgb(240, 248, 255)
             Note over ConsoleService,AMTEN: WS-Man KVM disable path:<br/>Set KVM listener state (enableKVM=false)<br/>AMT_RedirectionService listener disabled when no redirection services remain enabled
         end
-        ConsoleService-->>Client: 200 OK — KVMStatus: Disabled
+        ConsoleService-->>Client: 200 OK — GraphicalConsole.ServiceEnabled: false, KVMStatus: Disabled
     else KVM remains available for future sessions
         Note over Client: Step 9 skipped — KVM stays enabled for reuse
     end
@@ -175,7 +173,7 @@ sequenceDiagram
     rect rgb(240, 248, 255)
         Note over ConsoleService,AMTEN: WS-Man read path:<br/>GET AMT_RedirectionService -> EnabledState, ListenerEnabled<br/>plus platform policy and limits mapping
     end
-    ConsoleService-->>Client: 200 OK - SerialConsole (WebSocket) + Oem.Intel.AMT (ControlMode, SOLStatus) + Actions.Oem target for GenerateRedirectionToken
+    ConsoleService-->>Client: 200 OK - SerialConsole (WebSocket) + Oem.Intel.AMT (ControlMode, SOLStatus, UserConsentStatus) + Actions.Oem targets
 
     alt SerialConsole.WebSocket.ServiceEnabled=false (from Step 2)
         Note over Client,ConsoleService: Step 3 - Enable SOL (required when disabled)
@@ -189,12 +187,43 @@ sequenceDiagram
         Note over Client: Step 3 skipped - SOL already enabled
     end
 
-    Note over SOLClient,ConsoleService: Step 4 - Obtain redirection token
+    Note over Client,AMTEN: Step 4 - Control Mode Decision
+
+    alt ACM - Admin Control Mode (ControlMode=ACM, UserConsentStatus=NotRequired)
+        Note over Client: No consent required - proceed directly to Step 5
+    else CCM - Client Control Mode (ControlMode=CCM, consent required)
+        Note over Client,AMTEN: Step 4.1 - Trigger SOL consent prompt on device screen
+        Client->>ConsoleService: POST /redfish/v1/Systems/{SystemId}/Actions/Oem/ComputerSystem.RequestSOLConsent
+        rect rgb(240, 248, 255)
+            Note over ConsoleService,AMTEN: WS-Man: IPS_OptInService::StartOptIn -> ReturnValue=0 (SUCCESS)
+        end
+        rect rgb(245, 245, 245)
+            Note over AMTEN: AMT Device Screen<br/>Displays 6-digit consent code
+        end
+        ConsoleService-->>Client: 200 OK - UserConsentStatus: Requested
+
+        Note over Client,AMTEN: Step 4.2 - Poll until local user responds
+
+        loop GET /redfish/v1/Systems/{SystemId} while UserConsentStatus=Requested
+            Client->>ConsoleService: GET /redfish/v1/Systems/{SystemId}
+            ConsoleService-->>Client: 200 OK - SOLStatus: PendingConsent, UserConsentStatus: Requested
+        end
+
+        Note over Client,AMTEN: Step 4.3 - Submit 6-digit code obtained from local user
+
+        Client->>ConsoleService: POST /redfish/v1/Systems/{SystemId}/Actions/Oem/ComputerSystem.SubmitSOLConsentCode {"ConsentCode": 482916}
+        rect rgb(240, 248, 255)
+            Note over ConsoleService,AMTEN: WS-Man: IPS_OptInService::SendOptInCode(482916) -> ReturnValue=0 (SUCCESS)
+        end
+        ConsoleService-->>Client: 200 OK - UserConsentStatus: Granted
+    end
+
+    Note over SOLClient,ConsoleService: Step 5 - Obtain redirection token
 
     SOLClient->>ConsoleService: POST /redfish/v1/Systems/{SystemId}/Actions/Oem/IntelComputerSystem.GenerateRedirectionToken
     ConsoleService-->>SOLClient: 200 OK - RedirectionToken {token, expirationTime}
 
-    Note over SOLClient,ConsoleService: Step 5 - WebSocket Stream Establishment
+    Note over SOLClient,ConsoleService: Step 6 - WebSocket Stream Establishment
 
     SOLClient->>ConsoleService: WebSocket Upgrade: GET /relay/webrelay.ashx?host={SystemId}&mode=sol + Sec-WebSocket-Protocol: {RedirectionToken}
     rect rgb(240, 248, 255)
@@ -202,7 +231,7 @@ sequenceDiagram
     end
     ConsoleService-->>SOLClient: 101 Switching Protocols - WebSocket tunnel open
 
-    Note over SOLClient,AMTEN: Step 6 - Live SOL Session (text relay over /relay/webrelay.ashx)
+    Note over SOLClient,AMTEN: Step 7 - Live SOL Session (text relay over /relay/webrelay.ashx)
 
     loop Until user closes terminal
         SOLClient->>ConsoleService: WebSocket binary: keyboard input
@@ -216,7 +245,7 @@ sequenceDiagram
         ConsoleService-->>SOLClient: 200 OK - RedirectionToken {newToken, expirationTime}
     end
 
-    Note over SOLClient,AMTEN: Step 7 - Session Termination
+    Note over SOLClient,AMTEN: Step 8 - Session Termination
 
     SOLClient->>ConsoleService: Close terminal - WebSocket close frame (code 1000)
     rect rgb(240, 248, 255)
@@ -225,7 +254,7 @@ sequenceDiagram
     ConsoleService-->>SOLClient: WebSocket close acknowledged
 
     alt Optional: Client wants to disable SOL after session ends
-        Note over Client,ConsoleService: Step 8 - Disable SOL (optional - cleanup)
+        Note over Client,ConsoleService: Step 9 - Disable SOL (optional - cleanup)
 
         Client->>ConsoleService: PATCH /redfish/v1/Systems/{SystemId} {"SerialConsole":{"WebSocket":{"ServiceEnabled":false}}}
         rect rgb(240, 248, 255)
@@ -233,7 +262,7 @@ sequenceDiagram
         end
         ConsoleService-->>Client: 200 OK - SerialConsole.WebSocket.ServiceEnabled: false
     else SOL remains available for future sessions
-        Note over Client: Step 8 skipped - SOL stays enabled for reuse
+        Note over Client: Step 9 skipped - SOL stays enabled for reuse
     end
     SOLClient->>SOLClient: Clear token from memory
 ```
@@ -316,12 +345,12 @@ Client Layer defines who initiates Redfish control operations and who consumes r
     - `GET /redfish/v1/Systems/{SystemId}`
     - Client checks `GraphicalConsole.ServiceEnabled`, `Port`, `MaxConcurrentSessions`, and `ConnectTypesSupported`.
     - OEM KVM state is read from `GraphicalConsole.Oem.Intel.AMT`: `ControlMode` (ACM/CCM), `KVMStatus`, and `UserConsentStatus`.
-    - OEM action targets are advertised under `Actions.Oem`, including `EnableKVM` and `DisableKVM`.
+    - OEM action targets for KVM consent are advertised under `Actions.Oem`.
 
 3. **KVM Service Control (Control Plane — conditional based on KVMStatus)**
-    - Required when `KVMStatus=Disabled`: `POST /redfish/v1/Systems/{SystemId}/Actions/Oem/IntelComputerSystem.EnableKVM` enables the KVM listener.
+    - Required when `KVMStatus=Disabled`: `PATCH /redfish/v1/Systems/{SystemId}` with `GraphicalConsole.ServiceEnabled=true` enables the KVM listener.
     - Optional when `KVMStatus=Enabled`: KVM is already available; proceed to Step 4.
-    - `POST /redfish/v1/Systems/{SystemId}/Actions/Oem/IntelComputerSystem.DisableKVM` can be called after session termination to stop accepting new KVM connections (cleanup step).
+    - `PATCH /redfish/v1/Systems/{SystemId}` with `GraphicalConsole.ServiceEnabled=false` can be called after session termination to stop accepting new KVM connections (cleanup step).
 
 4. **CCM User Consent Flow (Control Plane — CCM devices only)**
     - Required when `ControlMode=CCM` and `UserConsentStatus` is not `Granted`.
@@ -357,30 +386,38 @@ Client Layer defines who initiates Redfish control operations and who consumes r
 2. **SerialConsole Capability Discovery (Control Plane)**
     - `GET /redfish/v1/Systems/{SystemId}`
     - Client checks `SerialConsole.WebSocket.ServiceEnabled` and `MaxConcurrentSessions`.
-    - OEM SOL state is read from `SerialConsole.Oem.Intel.AMT`: `ControlMode` (ACM/CCM) and `SOLStatus`.
-    - The `GenerateRedirectionToken` OEM action target is advertised under `Actions.Oem`.
+    - OEM SOL state is read from `SerialConsole.Oem.Intel.AMT`: `ControlMode` (ACM/CCM), `SOLStatus`, and `UserConsentStatus`.
+    - OEM action targets for SOL consent and token generation are advertised under `Actions.Oem`.
 
 3. **SOL Service Control (Control Plane - conditional based on SOLStatus)**
     - Required when `SerialConsole.WebSocket.ServiceEnabled=false`: `PATCH /redfish/v1/Systems/{SystemId}` with `SerialConsole.WebSocket.ServiceEnabled=true` enables the SOL listener.
     - Optional when `SerialConsole.WebSocket.ServiceEnabled=true`: SOL is available; proceed to Step 4.
     - `PATCH /redfish/v1/Systems/{SystemId}` with `SerialConsole.WebSocket.ServiceEnabled=false` can be called after session termination to stop accepting new SOL connections (cleanup step).
 
-4. **Generate redirection token (Control Plane)**
+4. **CCM User Consent Flow (Control Plane — CCM devices only)**
+    - Required when `ControlMode=CCM` and `UserConsentStatus` is not `Granted`.
+    - `POST .../Actions/Oem/ComputerSystem.RequestSOLConsent` - triggers `IPS_OptInService::StartOptIn`; device displays a 6-digit code on screen. Response: `UserConsentStatus=Requested`.
+    - Poll `GET /redfish/v1/Systems/{SystemId}` until `UserConsentStatus` transitions out of `Requested`.
+    - `POST .../Actions/Oem/ComputerSystem.SubmitSOLConsentCode` with `{"ConsentCode": <6-digit>}` - submits the code via `SendOptInCode`. Response: `UserConsentStatus=Granted`.
+    - `POST .../Actions/Oem/ComputerSystem.CancelSOLConsent` - aborts the consent request at any point via `CancelOptIn`.
+
+5. **Generate redirection token (Control Plane)**
     - `POST /redfish/v1/Systems/{SystemId}/Actions/Oem/IntelComputerSystem.GenerateRedirectionToken`
     - Called by the streaming client using the `X-Auth-Token` from Step 1.
     - Returns a short-lived `RedirectionToken` and its `ExpirationTime`; used for WebSocket authentication instead of the session token.
+    - For CCM devices, call this only after `UserConsentStatus=Granted` (Step 4 - Control Mode Decision).
     - During active SOL streaming, fetch a fresh token before expiration to keep the session authenticated.
     - Note: The Redfish `ComputerSystem` model does not define a standard `SerialConsole.Connect` action; token issuance is provided through an Intel OEM action.
 
-5. **Direct WebSocket Stream Establishment (Data Plane)**
+6. **Direct WebSocket Stream Establishment (Data Plane)**
     - WebSocket upgrade to the registered route `/relay/webrelay.ashx`
     - Construct the full client URL from the Console base URL:
       - `ws://{ConsoleHost}/relay/webrelay.ashx` when Console TLS is disabled
       - `wss://{ConsoleHost}/relay/webrelay.ashx` when Console TLS is enabled
     - Include query parameters: `?host={SystemId}&mode=sol`
-    - The `RedirectionToken` from Step 4 is presented in `Sec-WebSocket-Protocol: <RedirectionToken>` for authentication.
+    - The `RedirectionToken` from Step 5 is presented in `Sec-WebSocket-Protocol: <RedirectionToken>` for authentication.
 
-6. **Session Termination**
+7. **Session Termination**
     - Client closes WebSocket with a close frame (code 1000), or the server terminates the stream on timeout, policy change, or error.
     - Optionally disable SOL via `PATCH /redfish/v1/Systems/{SystemId}` setting `SerialConsole.WebSocket.ServiceEnabled=false`.
 
@@ -593,16 +630,20 @@ Response (`200 OK`):
 }
 ```
 
-**Enable KVM** - `POST #Oem.Intel.AMT.EnableKVM`
+**Enable KVM service (Step 3 - when disabled)**
 
 Request:
 
 ```http
-POST /redfish/v1/Systems/{SystemId}/Actions/Oem/IntelComputerSystem.EnableKVM
+PATCH /redfish/v1/Systems/{SystemId}
 X-Auth-Token: {token}
 Content-Type: application/json
 
-{}
+{
+    "GraphicalConsole": {
+        "ServiceEnabled": true
+    }
+}
 ```
 
 Response (`200 OK`):
@@ -622,16 +663,20 @@ Response (`200 OK`):
 }
 ```
 
-**Disable KVM** - `POST #Oem.Intel.AMT.DisableKVM`
+**Disable KVM service (optional cleanup)**
 
 Request:
 
 ```http
-POST /redfish/v1/Systems/{SystemId}/Actions/Oem/IntelComputerSystem.DisableKVM
+PATCH /redfish/v1/Systems/{SystemId}
 X-Auth-Token: {token}
 Content-Type: application/json
 
-{}
+{
+    "GraphicalConsole": {
+        "ServiceEnabled": false
+    }
+}
 ```
 
 Response (`200 OK`):
@@ -660,7 +705,7 @@ Response (`200 OK`):
 | `CCM` | `Requested` | `PendingConsent` | Poll `GET /Systems/{SystemId}` until status changes |
 | `CCM` | `Granted` | `Enabled` | Generate redirection token (Step 5), then WebSocket upgrade (Step 6) |
 | `CCM` | `Denied` or `Timeout` | `Enabled` | Re-trigger consent (`RequestKVMConsent`) or abort |
-| Any | `Disabled` | `Disabled` | KVM not available on this device |
+| `Any` | `Any` | `Disabled` | Enable KVM first via PATCH (`GraphicalConsole.ServiceEnabled=true`), then proceed |
 
 ### SOL API Examples
 
@@ -689,13 +734,23 @@ X-Auth-Token: {token}
             "Intel": {
                 "AMT": {
                     "ControlMode": "ACM",
-                    "SOLStatus": "Enabled"
+                    "SOLStatus": "Enabled",
+                    "UserConsentStatus": "NotRequired"
                 }
             }
         }
     },
     "Actions": {
         "Oem": {
+            "#Oem.Intel.AMT.RequestSOLConsent": {
+                "target": "/redfish/v1/Systems/{SystemId}/Actions/Oem/ComputerSystem.RequestSOLConsent"
+            },
+            "#Oem.Intel.AMT.SubmitSOLConsentCode": {
+                "target": "/redfish/v1/Systems/{SystemId}/Actions/Oem/ComputerSystem.SubmitSOLConsentCode"
+            },
+            "#Oem.Intel.AMT.CancelSOLConsent": {
+                "target": "/redfish/v1/Systems/{SystemId}/Actions/Oem/ComputerSystem.CancelSOLConsent"
+            },
             "#Oem.Intel.AMT.GenerateRedirectionToken": {
                 "target": "/redfish/v1/Systems/{SystemId}/Actions/Oem/IntelComputerSystem.GenerateRedirectionToken"
             }
@@ -703,6 +758,117 @@ X-Auth-Token: {token}
     }
 }
 ```
+
+#### SOL CCM consent flow (required in CCM mode)
+
+**Step SOL-CCM-1: Trigger consent prompt** - `POST #Oem.Intel.AMT.RequestSOLConsent`
+
+```http
+POST /redfish/v1/Systems/{SystemId}/Actions/Oem/ComputerSystem.RequestSOLConsent
+X-Auth-Token: {token}
+Content-Type: application/json
+
+{}
+```
+
+Response (`200 OK`):
+
+```json
+{
+    "SerialConsole": {
+        "Oem": {
+            "Intel": {
+                "AMT": {
+                    "SOLStatus": "PendingConsent",
+                    "UserConsentStatus": "Requested"
+                }
+            }
+        }
+    }
+}
+```
+
+**Step SOL-CCM-2: Poll for consent status** - `GET /redfish/v1/Systems/{SystemId}`
+
+Poll until `UserConsentStatus` transitions out of `Requested`:
+
+```http
+GET /redfish/v1/Systems/{SystemId}
+X-Auth-Token: {token}
+```
+
+Response while waiting (`200 OK`):
+
+```json
+{
+    "SerialConsole": {
+        "Oem": {
+            "Intel": {
+                "AMT": {
+                    "SOLStatus": "PendingConsent",
+                    "UserConsentStatus": "Requested"
+                }
+            }
+        }
+    }
+}
+```
+
+**Step SOL-CCM-3: Submit the 6-digit code** - `POST #Oem.Intel.AMT.SubmitSOLConsentCode`
+
+```http
+POST /redfish/v1/Systems/{SystemId}/Actions/Oem/ComputerSystem.SubmitSOLConsentCode
+X-Auth-Token: {token}
+Content-Type: application/json
+
+{ "ConsentCode": 482916 }
+```
+
+Response (`200 OK`):
+
+```json
+{
+    "SerialConsole": {
+        "Oem": {
+            "Intel": {
+                "AMT": {
+                    "SOLStatus": "Enabled",
+                    "UserConsentStatus": "Granted"
+                }
+            }
+        }
+    }
+}
+```
+
+**Cancel SOL consent (optional)** - `POST #Oem.Intel.AMT.CancelSOLConsent`
+
+```http
+POST /redfish/v1/Systems/{SystemId}/Actions/Oem/ComputerSystem.CancelSOLConsent
+X-Auth-Token: {token}
+Content-Type: application/json
+
+{}
+```
+
+Response (`200 OK`):
+
+```json
+{
+    "SerialConsole": {
+        "Oem": {
+            "Intel": {
+                "AMT": {
+                    "SOLStatus": "Enabled",
+                    "UserConsentStatus": "NotRequired"
+                }
+            }
+        }
+    }
+}
+```
+
+> For CCM devices, generate a redirection token only after `UserConsentStatus=Granted`.
 
 #### Enable WebSocket serial console (Step 3 - when disabled)
 
@@ -769,11 +935,13 @@ Content-Type: application/json
 
 ## SOL Dynamic Behavior
 
-| `ControlMode` | `SerialConsole.WebSocket.ServiceEnabled` | Client action |
-|---|---|---|
-| `ACM` | `true` | Get token (Step 4), then open WebSocket to `SerialConsole.WebSocket.ConsoleURI` |
-| `CCM` | `true` | Get token (Step 4), then open WebSocket to `SerialConsole.WebSocket.ConsoleURI` |
-| `Any` | `false` | Enable SOL first via PATCH (Step 3), then proceed to Step 4 |
+| `ControlMode` | `UserConsentStatus` | `SerialConsole.WebSocket.ServiceEnabled` | Client action |
+|---|---|---|---|
+| `ACM` | `NotRequired` | `true` | Get token (Step 5), then open WebSocket to `SerialConsole.WebSocket.ConsoleURI` |
+| `CCM` | `Requested` | `true` | Poll `GET /Systems/{SystemId}` until consent status changes |
+| `CCM` | `Granted` | `true` | Get token (Step 5), then open WebSocket to `SerialConsole.WebSocket.ConsoleURI` |
+| `CCM` | `Denied` or `Timeout` | `true` | Re-trigger consent (`RequestSOLConsent`) or abort |
+| `Any` | `Any` | `false` | Enable SOL first via PATCH (Step 3), then proceed to Step 4 |
 
 ---
 
@@ -801,7 +969,7 @@ Content-Type: application/json
 
 5. **AMT User Consent Behavior (Intel)**
      - URL: https://software.intel.com/sites/manageability/AMT_Implementation_and_Reference_Guide/default.htm?turl=WordDocuments%2Fuserconsent.htm
-     - Scope: SOL does not require user consent in CCM; consent applies only to privileged actions such as BIOS boot changes
+    - Scope: SOL requires user consent in CCM before token generation and streaming; consent is enforced through OEM SOL consent actions
 
 6. **Device Management Toolkit Console**
    - Repository: https://github.com/device-management-toolkit/console/tree/redfish
